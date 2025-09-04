@@ -254,8 +254,8 @@ export default function Home() {
 
             {weeklyPlans.map((plan, index) => (
                 <TabsContent key={index} value={index.toString()}>
-                    <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 mt-6">
-                        <div className="lg:col-span-3">
+                    <div className="grid grid-cols-1 xl:grid-cols-4 gap-8 mt-6">
+                        <div className="xl:col-span-3">
                             <MealPlanner
                                 plan={plan}
                                 onCardClick={handleOpenModal}
@@ -263,7 +263,7 @@ export default function Home() {
                                 onEditRecipe={handleOpenRecipeModal}
                             />
                         </div>
-                        <div className="lg:col-span-1">
+                        <div className="xl:col-span-1">
                             <DishMenu dishes={uniqueDishes} onNewRecipe={() => handleOpenRecipeModal()} />
                         </div>
                     </div>

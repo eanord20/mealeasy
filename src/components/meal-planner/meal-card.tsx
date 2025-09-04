@@ -3,12 +3,10 @@
 import {
   Card,
   CardContent,
-  CardHeader,
-  CardTitle,
 } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { DragItem, Meal, MealType, WeeklyPlan } from '@/lib/types';
-import { Coffee, GripVertical, Plus, Sandwich, Soup, BookOpen, Trash2 } from 'lucide-react';
+import { GripVertical, Plus, BookOpen } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '../ui/button';
 
@@ -20,12 +18,6 @@ interface MealCardProps {
   onDrop: (source: DragItem, target: DragItem) => void;
   onEditRecipe: (meal: Meal) => void;
 }
-
-const mealTypeDetails = {
-  breakfast: { icon: Coffee, title: 'Breakfast' },
-  lunch: { icon: Sandwich, title: 'Lunch' },
-  dinner: { icon: Soup, title: 'Dinner' },
-};
 
 function MealItem({ meal, day, mealType, onCardClick, onEditRecipe }: { meal: Meal, day: keyof WeeklyPlan, mealType: MealType, onCardClick: (day: keyof WeeklyPlan, mealType: MealType, meal: Meal | null) => void, onEditRecipe: (meal: Meal) => void }) {
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>) => {
@@ -46,7 +38,7 @@ function MealItem({ meal, day, mealType, onCardClick, onEditRecipe }: { meal: Me
       className="w-full p-2 flex items-center justify-between cursor-pointer group/meal-item hover:bg-accent rounded-md"
       onClick={() => onCardClick(day, mealType, meal)}
     >
-      <p className="font-semibold flex-grow">{meal.name}</p>
+      <p className="font-semibold flex-grow text-sm">{meal.name}</p>
       <div className="flex items-center">
         {hasRecipe && (
             <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover/meal-item:opacity-100" onClick={(e) => {e.stopPropagation(); onEditRecipe(meal)}}>
@@ -75,7 +67,6 @@ export default function MealCard({
   onEditRecipe,
 }: MealCardProps) {
   const [isOver, setIsOver] = useState(false);
-  const { icon: Icon, title } = mealTypeDetails[mealType];
 
   const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -113,10 +104,6 @@ export default function MealCard({
       onDragEnter={handleDragEnter}
       onDragLeave={handleDragLeave}
     >
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-        <CardTitle className="text-sm font-medium">{title}</CardTitle>
-        <Icon className="h-4 w-4 text-muted-foreground" />
-      </CardHeader>
       <CardContent
         className={cn('flex-grow flex flex-col items-center justify-start p-2 min-h-[100px]')}
       >

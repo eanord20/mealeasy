@@ -20,6 +20,8 @@ const daysOfWeek: (keyof WeeklyPlan)[] = [
   'Sunday',
 ];
 
+const mealTypes: MealType[] = ['breakfast', 'lunch', 'dinner'];
+
 export default function MealPlanner({
   plan,
   onCardClick,
@@ -27,13 +29,20 @@ export default function MealPlanner({
   onEditRecipe,
 }: MealPlannerProps) {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-4 lg:gap-6">
+    <div className="flex flex-col gap-6">
+        <div className="grid grid-cols-4 gap-4 sticky top-16 bg-background py-2 z-10">
+            <div className="text-center font-bold text-lg text-primary-foreground/80 font-headline">Day</div>
+            {mealTypes.map(mealType => (
+                <div key={mealType} className="text-center font-bold text-lg text-primary-foreground/80 font-headline capitalize">
+                    {mealType}
+                </div>
+            ))}
+        </div>
       {daysOfWeek.map(day => (
-        <div key={day} className="flex flex-col gap-4">
-          <h2 className="text-center font-bold text-lg text-primary-foreground/80 font-headline">
+        <div key={day} className="grid grid-cols-4 gap-4 items-start">
+          <h2 className="text-left font-bold text-lg text-primary-foreground/80 font-headline pt-2">
             {day}
           </h2>
-          <div className="flex flex-col gap-4">
             <MealCard
               day={day}
               mealType="breakfast"
@@ -58,7 +67,6 @@ export default function MealPlanner({
               onDrop={onDrop}
               onEditRecipe={onEditRecipe}
             />
-          </div>
         </div>
       ))}
     </div>
