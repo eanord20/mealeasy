@@ -37,7 +37,7 @@ export default function MealPlanner({
 }: MealPlannerProps) {
   return (
     <div className="flex flex-col gap-1">
-      <div className="grid grid-cols-[60px_1fr_1fr_1fr] gap-1 sticky top-16 bg-background py-2 z-10">
+      <div className="grid grid-cols-[120px_1fr_1fr_1fr] gap-1 sticky top-16 bg-background py-2 z-10">
             <div className="text-center font-bold text-lg text-primary-foreground/80 font-headline">Day</div>
             {mealTypes.map(mealType => (
                 <div key={mealType} className="text-center font-bold text-lg text-primary-foreground/80 font-headline capitalize">
@@ -46,7 +46,7 @@ export default function MealPlanner({
             ))}
         </div>
       {daysOfWeek.map(day => (
-        <div key={day} className="grid grid-cols-[60px_1fr_1fr_1fr] gap-1 items-start">
+        <div key={day} className="grid grid-cols-[120px_1fr_1fr_1fr] gap-1 items-start">
           <h2 className="text-left font-bold text-lg text-primary-foreground/80 font-headline pt-2 sticky top-32">
             {day}
           </h2>
