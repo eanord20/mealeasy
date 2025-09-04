@@ -22,6 +22,7 @@ interface MealModalProps {
   meal: Meal | null;
   day: keyof WeeklyPlan | null;
   mealType: MealType | null;
+  dishes: Meal[];
 }
 
 export default function MealModal({
@@ -32,6 +33,7 @@ export default function MealModal({
   meal,
   day,
   mealType,
+  dishes,
 }: MealModalProps) {
   const [name, setName] = useState('');
 
@@ -67,7 +69,7 @@ export default function MealModal({
               <span className="font-semibold text-primary-foreground">
                 {day}'s {mealTypeTitle}
               </span>
-              .
+              . Type to search for an existing dish or create a new one.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -75,14 +77,20 @@ export default function MealModal({
               <Label htmlFor="name" className="text-right">
                 Meal
               </Label>
-              <Input
-                id="name"
-                value={name}
-                onChange={e => setName(e.target.value)}
-                className="col-span-3"
-                placeholder="e.g., Avocado Toast"
-                autoFocus
-              />
+              <div className="col-span-3 relative">
+                <Input
+                  id="name"
+                  value={name}
+                  onChange={e => setName(e.target.value)}
+                  className="w-full"
+                  placeholder="e.g., Avocado Toast"
+                  autoFocus
+                  list="dish-suggestions"
+                />
+                <datalist id="dish-suggestions">
+                    {dishes.map(d => <option key={d.id} value={d.name} />)}
+                </datalist>
+              </div>
             </div>
           </div>
           <DialogFooter>

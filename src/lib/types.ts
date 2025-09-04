@@ -3,6 +3,8 @@ export type MealType = 'breakfast' | 'lunch' | 'dinner';
 export interface Meal {
   id: string;
   name: string;
+  ingredients?: string;
+  instructions?: string;
 }
 
 export interface DayMeals {
