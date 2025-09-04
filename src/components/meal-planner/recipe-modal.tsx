@@ -96,13 +96,14 @@ export default function RecipeModal({
   };
 
   const handleAddNewProductToRecipe = (index: number, productName: string) => {
-    if (!productName.trim() || products.some(p => p.name.toLowerCase() === productName.trim().toLowerCase())) {
-        const existingProduct = products.find(p => p.name.toLowerCase() === productName.trim().toLowerCase());
-        if (existingProduct) {
-            handleProductSelect(index, existingProduct.name);
-        }
+    if (!productName.trim()) return;
+
+    const existingProduct = products.find(p => p.name.toLowerCase() === productName.trim().toLowerCase());
+    if (existingProduct) {
+        handleProductSelect(index, existingProduct.name);
         return;
     }
+
     const newProduct: Product = {
         id: generateId(),
         name: productName.trim(),
@@ -204,17 +205,20 @@ export default function RecipeModal({
                                 onValueChange={(value) => setProductSearch(prev => ({...prev, [index]: value}))}
                                 onKeyDown={(e) => {
                                     if(e.key === 'Enter') {
+                                        e.preventDefault();
                                         handleAddNewProductToRecipe(index, productSearch[index] || '')
                                     }
                                 }}
                             />
                             <CommandList>
                                 <CommandEmpty>
-                                    <CommandItem
-                                        onSelect={() => handleAddNewProductToRecipe(index, productSearch[index] || '')}
+                                    <Button
+                                        className='w-full'
+                                        variant='ghost'
+                                        onClick={() => handleAddNewProductToRecipe(index, productSearch[index] || '')}
                                     >
                                         Add "{productSearch[index]}"
-                                    </CommandItem>
+                                    </Button>
                                 </CommandEmpty>
                                 <CommandGroup>
                                 {products.map((product) => (
