@@ -32,7 +32,7 @@ interface RecipeModalProps {
   onSave: (recipe: Omit<Meal, 'id'>, mealId?: string) => void;
   meal: Meal | null;
   products: Product[];
-  onAddNewProduct: (product: Product) => void;
+  onAddNewProduct: (product: Product) => Product;
   dishCategories: string[];
 }
 
@@ -50,12 +50,19 @@ export default function RecipeModal({
   const [ingredients, setIngredients] = useState<Partial<Ingredient>[]>([]);
   const [instructions, setInstructions] = useState('');
   const [openProducts, setOpenProducts] = useState<Record<number, boolean>>({});
+  const [productSearch, setProductSearch] = useState<Record<number, string>>({});
 
   useEffect(() => {
     if (isOpen) {
       setName(meal?.name || '');
       setCategory(meal?.category || 'Uncategorized');
-      setIngredients(meal?.ingredients?.map(ing => ({...ing})) || [{ id: generateId(), name: '', quantity: '', unit: 'g' }]);
+      const initialIngredients = meal?.ingredients?.map(ing => ({...ing})) || [{ id: generateId(), name: '', quantity: '', unit: 'g' }];
+      setIngredients(initialIngredients);
+      const initialSearch = initialIngredients.reduce((acc, ing, index) => {
+        acc[index] = ing.name || '';
+        return acc;
+      }, {} as Record<number, string>);
+      setProductSearch(initialSearch);
       setInstructions(meal?.instructions || '');
     }
   }, [isOpen, meal]);
@@ -70,13 +77,6 @@ export default function RecipeModal({
       currentIngredient[field] = value as string;
     }
   
-    if (field === 'name') {
-      const product = products.find(p => p.name.toLowerCase() === (value as string).toLowerCase());
-      if (product) {
-        currentIngredient.unit = product.unit;
-      }
-    }
-  
     newIngredients[index] = currentIngredient;
     setIngredients(newIngredients);
   };
@@ -86,11 +86,12 @@ export default function RecipeModal({
     const newIngredients = [...ingredients];
     newIngredients[index] = {
       ...newIngredients[index],
-      name: productName,
+      name: product?.name || productName,
       unit: product?.unit || newIngredients[index].unit || 'g',
     };
     setIngredients(newIngredients);
     setOpenProducts(prev => ({...prev, [index]: false}));
+    setProductSearch(prev => ({...prev, [index]: product?.name || productName}));
   };
 
   const handleAddNewProductToRecipe = (index: number, productName: string) => {
@@ -103,8 +104,8 @@ export default function RecipeModal({
         category: 'Other',
         unit: 'pcs'
     };
-    onAddNewProduct(newProduct);
-    handleProductSelect(index, newProduct.name);
+    const addedProduct = onAddNewProduct(newProduct);
+    handleProductSelect(index, addedProduct.name);
   }
   
 
@@ -188,28 +189,29 @@ export default function RecipeModal({
                         <PopoverContent className="w-[200px] p-0">
                             <Command 
                                 filter={(value, search) => {
-                                    if (value.toLowerCase().includes(search.toLowerCase())) return 1
+                                    if (products.find(p => p.name.toLowerCase() === value)?.name.toLowerCase().includes(search.toLowerCase())) return 1
                                     return 0
                                 }}
                             >
                             <CommandInput 
                                 placeholder="Search or add product..." 
-                                value={ing.name}
-                                onValueChange={(value) => handleIngredientChange(index, 'name', value)}
+                                value={productSearch[index]}
+                                onValueChange={(value) => setProductSearch(prev => ({...prev, [index]: value}))}
                             />
                             <CommandList>
-                                <CommandEmpty 
-                                    onSelect={() => handleAddNewProductToRecipe(index, ing.name || '')}>
-                                        <div className='p-2 cursor-pointer'>Add "{ing.name}"</div>
+                                <CommandEmpty
+                                    onSelect={() => handleAddNewProductToRecipe(index, productSearch[index] || '')}
+                                >
+                                    <div className='p-2 cursor-pointer'>Add "{productSearch[index]}"</div>
                                 </CommandEmpty>
                                 <CommandGroup>
                                 {products.map((product) => (
                                     <CommandItem
-                                    key={product.id}
-                                    value={product.name}
-                                    onSelect={(currentValue) => {
-                                        handleProductSelect(index, currentValue);
-                                    }}
+                                        key={product.id}
+                                        value={product.name}
+                                        onSelect={(currentValue) => {
+                                            handleProductSelect(index, currentValue);
+                                        }}
                                     >
                                     <Check
                                         className={cn(
@@ -277,5 +279,3 @@ export default function RecipeModal({
     </Dialog>
   );
 }
-
-    

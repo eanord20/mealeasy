@@ -22,8 +22,6 @@ interface MealModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (mealId: string) => void;
-  onDelete: () => void;
-  meal: Meal | null;
   day: keyof WeeklyPlan | null;
   mealType: MealType | null;
   dishes: Meal[];
@@ -34,8 +32,6 @@ export default function MealModal({
   isOpen,
   onClose,
   onSave,
-  onDelete,
-  meal,
   day,
   mealType,
   dishes,
@@ -83,7 +79,7 @@ export default function MealModal({
       <DialogContent className="sm:max-w-[425px]">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>{meal ? 'Edit Meal' : 'Add Meal'}</DialogTitle>
+            <DialogTitle>Add Meal</DialogTitle>
             <DialogDescription>
               Add a meal for{' '}
               <span className="font-semibold text-primary-foreground">
@@ -149,11 +145,7 @@ export default function MealModal({
             </div>
           </div>
           <DialogFooter>
-            {meal && (
-              <Button type="button" variant="destructive" onClick={onDelete}>
-                Delete
-              </Button>
-            )}
+            <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
             <Button type="submit" disabled={!selectedDishId}>Save changes</Button>
           </DialogFooter>
         </form>
@@ -161,5 +153,3 @@ export default function MealModal({
     </Dialog>
   );
 }
-
-    

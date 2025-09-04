@@ -32,10 +32,15 @@ export interface Meal {
   instructions?: string;
 }
 
+export interface MealSlot {
+    meals: Meal[];
+    products: (Product & { quantity: number | string })[];
+}
+
 export interface DayMeals {
-  breakfast: Meal[];
-  lunch: Meal[];
-  dinner: Meal[];
+  breakfast: MealSlot;
+  lunch: MealSlot;
+  dinner: MealSlot;
 }
 
 export interface WeeklyPlan {
@@ -53,5 +58,3 @@ export interface DragItem {
   mealType?: MealType | string;
   mealId: string;
 }
-
-    

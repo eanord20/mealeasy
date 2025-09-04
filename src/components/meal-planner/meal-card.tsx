@@ -1,3 +1,4 @@
+
 'use client';
 
 import {
@@ -5,8 +6,8 @@ import {
   CardContent,
 } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import type { DragItem, Meal, MealType, WeeklyPlan } from '@/lib/types';
-import { Plus, BookOpen, Trash2 } from 'lucide-react';
+import type { DragItem, Meal, MealType, WeeklyPlan, Product, MealSlot } from '@/lib/types';
+import { Plus, BookOpen, Trash2, Apple } from 'lucide-react';
 import { useDrop, useDrag } from 'react-dnd';
 import { Button } from '../ui/button';
 
@@ -52,25 +53,49 @@ function MealItem({ meal, day, mealType, onEditRecipe, onDelete }: MealItemProps
   );
 }
 
+interface ProductItemProps {
+    product: Product & { quantity: number | string };
+    onDelete: () => void;
+  }
+  
+  function ProductItem({ product, onDelete }: ProductItemProps) {
+    return (
+      <div className="w-full p-2 flex items-center justify-between group/product-item hover:bg-accent rounded-md">
+        <p className="flex-grow text-sm truncate">
+          {product.name} <span className='text-muted-foreground'>({product.quantity} {product.unit})</span>
+        </p>
+        <div className="flex items-center opacity-0 group-hover/product-item:opacity-100 transition-opacity">
+          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={(e) => { e.stopPropagation(); onDelete(); }}>
+            <Trash2 className="h-4 w-4 text-muted-foreground" />
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
 interface MealCardProps {
   day: keyof WeeklyPlan;
   mealType: MealType;
-  meals: Meal[];
-  onCardClick: (day: keyof WeeklyPlan, mealType: MealType, meal: Meal | null) => void;
+  mealSlot: MealSlot;
+  onAddMeal: (day: keyof WeeklyPlan, mealType: MealType) => void;
+  onAddProduct: (day: keyof WeeklyPlan, mealType: MealType) => void;
   onDrop: (source: DragItem, target: { day: keyof WeeklyPlan, mealType: MealType }) => void;
   onEditRecipe: (meal: Meal) => void;
   onDeleteMeal: (day: keyof WeeklyPlan, mealType: MealType, mealId: string) => void;
+  onDeleteProduct: (day: keyof WeeklyPlan, mealType: MealType, productId: string, index: number) => void;
 }
 
 
 export default function MealCard({
   day,
   mealType,
-  meals,
-  onCardClick,
+  mealSlot,
+  onAddMeal,
+  onAddProduct,
   onDrop,
   onEditRecipe,
   onDeleteMeal,
+  onDeleteProduct,
 }: MealCardProps) {
   const [{ isOver }, drop] = useDrop(() => ({
     accept: 'meal',
@@ -79,6 +104,8 @@ export default function MealCard({
       isOver: monitor.isOver(),
     }),
   }));
+
+  const hasItems = mealSlot.meals.length > 0 || mealSlot.products.length > 0;
 
   return (
     <Card
@@ -91,9 +118,9 @@ export default function MealCard({
       <CardContent
         className={cn('flex-grow flex flex-col items-center justify-start p-2 min-h-[100px] gap-1')}
       >
-        {meals.length > 0 ? (
+        {hasItems ? (
           <div className="w-full space-y-1">
-            {meals.map(meal => (
+            {mealSlot.meals.map(meal => (
                 <MealItem
                     key={meal.id}
                     meal={meal}
@@ -103,25 +130,40 @@ export default function MealCard({
                     onDelete={(mealId) => onDeleteMeal(day, mealType, mealId)}
                 />
             ))}
+            {mealSlot.products.map((product, index) => (
+              <ProductItem 
+                key={`${product.id}-${index}`}
+                product={product}
+                onDelete={() => onDeleteProduct(day, mealType, product.id, index)}
+              />
+            ))}
           </div>
         ) : (
-          <div className="flex-grow flex items-center justify-center text-muted-foreground">
-             <div 
-                className="flex flex-col items-center text-muted-foreground cursor-pointer"
-                onClick={() => onCardClick(day, mealType, null)}
-            >
-                <Plus className="h-6 w-6" />
+          <div className="flex-grow flex flex-col items-center justify-center text-muted-foreground gap-2">
+             <Button variant="ghost" className="flex flex-col h-auto p-2" onClick={() => onAddMeal(day, mealType)}>
+                <Plus className="h-5 w-5" />
                 <p className="text-xs mt-1">Add Meal</p>
-            </div>
+            </Button>
+            <Button variant="ghost" className="flex flex-col h-auto p-2" onClick={() => onAddProduct(day, mealType)}>
+                <Apple className="h-5 w-5" />
+                <p className="text-xs mt-1">Add Product</p>
+            </Button>
           </div>
         )}
-        {meals.length > 0 && (
-             <Button variant="ghost" size="sm" className="w-full rounded-t-none mt-auto" onClick={() => onCardClick(day, mealType, null)}>
-                <Plus className="h-4 w-4 mr-1" />
-                Add Meal
-            </Button>
+        {hasItems && (
+             <div className='flex items-center justify-center mt-auto w-full'>
+                <Button variant="ghost" size="sm" className="flex-1 rounded-t-none" onClick={() => onAddMeal(day, mealType)}>
+                    <Plus className="h-4 w-4 mr-1" />
+                    Meal
+                </Button>
+                 <Button variant="ghost" size="sm" className="flex-1 rounded-t-none" onClick={() => onAddProduct(day, mealType)}>
+                    <Apple className="h-4 w-4 mr-1" />
+                    Product
+                </Button>
+             </div>
         )}
       </CardContent>
     </Card>
   );
 }
+

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useMemo, useState } from 'react';
@@ -28,8 +29,8 @@ export default function StatisticsModal({ isOpen, onClose, weeklyPlans, dishes }
     const freq: Record<string, number> = {};
     for (const plan of plansToAnalyze) {
       for (const day of Object.values(plan)) {
-        for (const mealType of Object.values(day)) {
-          for (const meal of mealType) {
+        for (const mealSlot of Object.values(day)) {
+          for (const meal of mealSlot.meals) {
             if (meal) {
               freq[meal.name] = (freq[meal.name] || 0) + 1;
             }
@@ -45,20 +46,29 @@ export default function StatisticsModal({ isOpen, onClose, weeklyPlans, dishes }
 
   const ingredientFrequency = useMemo(() => {
     const freq: Record<string, { quantity: number; unit: string; }> = {};
-    const ingredients: Ingredient[] = [];
+    const allIngredients: Ingredient[] = [];
+
     for (const plan of plansToAnalyze) {
         for (const day of Object.values(plan)) {
-            for (const mealType of Object.values(day)) {
-                for (const meal of mealType) {
+            for (const mealSlot of Object.values(day)) {
+                for (const meal of mealSlot.meals) {
                     if (meal?.ingredients) {
-                        ingredients.push(...meal.ingredients);
+                        allIngredients.push(...meal.ingredients);
                     }
+                }
+                for (const product of mealSlot.products) {
+                    allIngredients.push({
+                        id: product.id,
+                        name: product.name,
+                        quantity: product.quantity,
+                        unit: product.unit,
+                    })
                 }
             }
         }
     }
 
-    ingredients.forEach(ing => {
+    allIngredients.forEach(ing => {
         const key = ing.name.toLowerCase();
         if (freq[key]) {
             // Note: This simplistic aggregation doesn't handle unit conversions
