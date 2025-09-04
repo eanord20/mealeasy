@@ -248,7 +248,7 @@ export default function ProductModal({
                     <div className="grid grid-cols-4 items-center gap-4">
                         <Label htmlFor="quantity" className='text-right'>Quantity</Label>
                         <div className='col-span-3 grid grid-cols-2 gap-2'>
-                            <Input id="quantity" type="number" value={quantity} onChange={e => setQuantity(e.target.value)} />
+                            <Input id="quantity" type="number" min="0" value={quantity} onChange={e => setQuantity(Math.max(0, Number(e.target.value)))} />
                             <Input id="unit" value={unit} onChange={e => setUnit(e.target.value)} />
                         </div>
                     </div>

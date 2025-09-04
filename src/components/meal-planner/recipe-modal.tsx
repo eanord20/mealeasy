@@ -20,11 +20,15 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { cn, generateId } from '@/lib/utils';
 import { Check, ChevronsUpDown } from 'lucide-react';
+import { measurementUnits } from '@/lib/types';
 
 
-const measurementUnits = [
-  'g', 'kg', 'ml', 'l', 'tsp', 'tbsp', 'cup', 'oz', 'lb', 'pcs',
-];
+const conversionFactors: Record<string, Record<string, number>> = {
+    'g': { 'kg': 0.001 },
+    'kg': { 'g': 1000 },
+    'ml': { 'l': 0.001 },
+    'l': { 'ml': 1000 },
+  };
 
 interface RecipeModalProps {
   isOpen: boolean;
@@ -72,7 +76,20 @@ export default function RecipeModal({
     const currentIngredient = { ...newIngredients[index] };
   
     if (field === 'quantity') {
-      currentIngredient[field] = value === '' ? '' : Number(value);
+      const newQuantity = value === '' ? '' : Math.max(0, Number(value));
+      currentIngredient[field] = newQuantity;
+    } else if (field === 'unit') {
+        const oldUnit = currentIngredient.unit;
+        const newUnit = value as string;
+        const quantity = currentIngredient.quantity;
+
+        if (oldUnit && newUnit && quantity && oldUnit !== newUnit && oldUnit !== 'pcs' && newUnit !== 'pcs') {
+            const factor = conversionFactors[oldUnit]?.[newUnit];
+            if (factor) {
+                currentIngredient.quantity = Number((Number(quantity) * factor).toPrecision(3));
+            }
+        }
+        currentIngredient[field] = newUnit;
     } else {
       currentIngredient[field] = value as string;
     }
@@ -246,6 +263,7 @@ export default function RecipeModal({
 
                     <Input
                       type="number"
+                      min="0"
                       placeholder="Qty"
                       value={ing.quantity}
                       onChange={(e) => handleIngredientChange(index, 'quantity', e.target.value)}

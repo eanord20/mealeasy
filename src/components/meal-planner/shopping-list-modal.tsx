@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { Ingredient, WeeklyPlan, DayMeals } from '@/lib/types';
-import { Download, Copy, PlusCircle, Trash2 } from 'lucide-react';
+import { Download, Copy, PlusCircle, Trash2, Share2 } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarIcon } from 'lucide-react';
@@ -32,6 +32,13 @@ const daysOfWeek: (keyof WeeklyPlan)[] = [
     'Saturday',
     'Sunday',
   ];
+
+const conversionFactors: Record<string, Record<string, number>> = {
+    'g': { 'kg': 0.001 },
+    'kg': { 'g': 1000 },
+    'ml': { 'l': 0.001 },
+    'l': { 'ml': 1000 },
+  };
 
 interface ShoppingListModalProps {
   isOpen: boolean;
@@ -53,17 +60,17 @@ export default function ShoppingListModal({
   });
   
   const generateList = () => {
-    if (!dateRange || !dateRange.from) {
-        setIngredients([]);
-        return;
+    const ingredientsMap = new Map<string, Ingredient>();
+    
+    let daysToInclude: (keyof WeeklyPlan)[] = daysOfWeek;
+
+    if (dateRange?.from) {
+        const fromDayIndex = (getDay(dateRange.from) + 6) % 7; // Monday is 0
+        const toDay = dateRange.to || dateRange.from;
+        const toDayIndex = (getDay(toDay) + 6) % 7;
+        daysToInclude = daysOfWeek.slice(fromDayIndex, toDayIndex + 1);
     }
 
-    const ingredientsMap = new Map<string, Ingredient>();
-    const fromDayIndex = (getDay(dateRange.from) + 6) % 7; // Monday is 0
-    const toDay = dateRange.to || dateRange.from;
-    const toDayIndex = (getDay(toDay) + 6) % 7;
-
-    const daysToInclude = daysOfWeek.slice(fromDayIndex, toDayIndex + 1);
 
     const processMeal = (meal: any) => {
         if (meal && meal.ingredients) {
@@ -118,8 +125,29 @@ export default function ShoppingListModal({
     setCheckedItems(prev => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const handleIngredientChange = (id: string, field: 'quantity' | 'unit', value: string | number) => {
-    setIngredients(prev => prev.map(ing => ing.id === id ? {...ing, [field]: value} : ing));
+  const handleIngredientChange = (id: string, field: 'name' | 'quantity' | 'unit', value: string | number) => {
+    setIngredients(prev => prev.map(ing => {
+        if (ing.id === id) {
+            const updatedIng = {...ing};
+            if (field === 'quantity') {
+                updatedIng.quantity = value === '' ? '' : Math.max(0, Number(value));
+            } else if (field === 'unit') {
+                const oldUnit = ing.unit;
+                const newUnit = value as string;
+                if (oldUnit !== newUnit && ing.quantity && oldUnit !== 'pcs' && newUnit !== 'pcs') {
+                    const factor = conversionFactors[oldUnit]?.[newUnit];
+                    if (factor) {
+                        updatedIng.quantity = Number((Number(ing.quantity) * factor).toPrecision(3));
+                    }
+                }
+                updatedIng.unit = newUnit;
+            } else {
+                updatedIng.name = value as string;
+            }
+            return updatedIng;
+        }
+        return ing;
+    }));
   }
 
   const handleAddIngredient = () => {
@@ -153,6 +181,24 @@ export default function ShoppingListModal({
     navigator.clipboard.writeText(content);
     toast({ title: 'Copied!', description: 'Shopping list copied to clipboard.' });
   };
+  
+  const shareShoppingList = () => {
+    const content = generateTextContent();
+    if (navigator.share) {
+        navigator.share({
+            title: 'My Shopping List',
+            text: content,
+        }).catch(err => {
+            console.error("Share failed:", err);
+            // Fallback to copy if share fails
+            copyToClipboard();
+        });
+    } else {
+        // Fallback for browsers that don't support Web Share API
+        copyToClipboard();
+    }
+  }
+
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
@@ -217,11 +263,12 @@ export default function ShoppingListModal({
                   />
                   <Input
                     value={ing.name}
-                    onChange={(e) => setIngredients(prev => prev.map(i => i.id === ing.id ? {...i, name: e.target.value} : i))}
+                    onChange={(e) => handleIngredientChange(ing.id, 'name', e.target.value)}
                     className={`flex-grow h-8 text-sm ${checkedItems[ing.id] ? 'line-through text-muted-foreground' : ''}`}
                   />
                   <Input
                     type="number"
+                    min="0"
                     value={ing.quantity}
                     onChange={(e) => handleIngredientChange(ing.id, 'quantity', e.target.value)}
                     className={`w-20 h-8 text-sm ${checkedItems[ing.id] ? 'line-through text-muted-foreground' : ''}`}
@@ -254,6 +301,10 @@ export default function ShoppingListModal({
             <Copy className="mr-2 h-4 w-4" />
             Copy
           </Button>
+          <Button variant="outline" onClick={shareShoppingList}>
+            <Share2 className="mr-2 h-4 w-4" />
+            Share
+          </Button>
           <Button onClick={downloadShoppingList}>
             <Download className="mr-2 h-4 w-4" />
             Download .txt
@@ -263,5 +314,3 @@ export default function ShoppingListModal({
     </Dialog>
   );
 }
-
-    
