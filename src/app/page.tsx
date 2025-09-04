@@ -1,7 +1,8 @@
+
 'use client';
 
 import type { DragItem, Meal, MealType, WeeklyPlan, Ingredient, Product, ProductCategory } from '@/lib/types';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Header } from '@/components/layout/header';
 import AiMealSuggest from '@/components/meal-planner/ai-meal-suggest';
 import MealModal from '@/components/meal-planner/meal-modal';
@@ -13,9 +14,12 @@ import ProductListModal from '@/components/meal-planner/product-list-modal';
 import StatisticsModal from '@/components/meal-planner/statistics-modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, BarChart2, CircleHelp, Utensils, List, Plus } from 'lucide-react';
+import { ShoppingCart, BarChart2, CircleHelp, Utensils, List } from 'lucide-react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
+import { dishCategories as initialDishCategories, productCategories as initialProductCategories } from '@/lib/types';
+import CategoryManagerModal from '@/components/meal-planner/category-manager-modal';
+import { generateId } from '@/lib/utils';
 
 
 const days: (keyof WeeklyPlan)[] = [
@@ -33,13 +37,15 @@ const initialWeeklyPlan: WeeklyPlan = days.reduce((acc, day) => {
   return acc;
 }, {} as WeeklyPlan);
 
-const initialWeeklyPlans: WeeklyPlan[] = Array(4).fill(0).map(() => structuredClone(initialWeeklyPlan));
 
 export default function Home() {
-  const [weeklyPlans, setWeeklyPlans] = useState<WeeklyPlan[]>(initialWeeklyPlans);
+  const [weeklyPlans, setWeeklyPlans] = useState<WeeklyPlan[]>([]);
   const [activeWeek, setActiveWeek] = useState(0);
   const [dishes, setDishes] = useState<Meal[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [dishCategories, setDishCategories] = useState<string[]>(initialDishCategories);
+  const [productCategories, setProductCategories] = useState<string[]>([...initialProductCategories]);
+
   const [modalState, setModalState] = useState<{
     isOpen: boolean;
     day: keyof WeeklyPlan | null;
@@ -55,8 +61,23 @@ export default function Home() {
   const [dishMenuModalOpen, setDishMenuModalOpen] = useState(false);
   const [productListModalOpen, setProductListModalOpen] = useState(false);
   const [statisticsModalOpen, setStatisticsModalOpen] = useState(false);
+  const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
 
-  const weeklyPlan = weeklyPlans[activeWeek];
+  useEffect(() => {
+    // Initialize with a default empty plan if none exists
+    if (weeklyPlans.length === 0) {
+      const initialPlans: WeeklyPlan[] = Array(4).fill(0).map(() => structuredClone(initialWeeklyPlan));
+      setWeeklyPlans(initialPlans);
+    }
+  }, [weeklyPlans.length]);
+  
+  // This prevents rendering errors on initial load
+  const weeklyPlan = useMemo(() => {
+    if (weeklyPlans.length > 0) {
+      return weeklyPlans[activeWeek];
+    }
+    return initialWeeklyPlan;
+  }, [weeklyPlans, activeWeek]);
 
   const allIngredientsAsProducts: Product[] = useMemo(() => {
     const allMeals = weeklyPlans.flat().flatMap(plan =>
@@ -142,7 +163,7 @@ export default function Home() {
   };
 
   const handleSaveRecipe = (recipe: Omit<Meal, 'id'>, mealId?: string) => {
-    const id = mealId || new Date().toISOString();
+    const id = mealId || generateId();
     const newRecipe = { ...recipe, id };
     setDishes(prev => {
       const existingIndex = prev.findIndex(d => d.id === id);
@@ -218,7 +239,7 @@ export default function Home() {
   
   const addDishToPlan = (dishName: string) => {
     const existingDish = uniqueDishes.find(d => d.name.toLowerCase() === dishName.toLowerCase());
-    const mealToAdd = existingDish || { id: new Date().toISOString(), name: dishName, category: 'Uncategorized' };
+    const mealToAdd = existingDish || { id: generateId(), name: dishName, category: 'Uncategorized' };
     if (!existingDish) {
       setDishes(prev => [...prev, mealToAdd]);
     }
@@ -254,7 +275,7 @@ export default function Home() {
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="flex flex-col min-h-screen bg-background">
-        <Header onOpenAiSuggest={() => setIsAiSheetOpen(true)} />
+        <Header onOpenAiSuggest={() => setIsAiSheetOpen(true)} onOpenCategoryManager={() => setCategoryManagerOpen(true)} />
         <main className="flex-grow p-4 md:p-6 lg:p-8">
           <Tabs value={activeWeek.toString()} onValueChange={(val) => setActiveWeek(parseInt(val, 10))} className="w-full">
             <TabsList className="grid w-full grid-cols-4 md:w-1/2 lg:w-1/3 mx-auto">
@@ -319,6 +340,7 @@ export default function Home() {
           day={modalState.day}
           mealType={modalState.mealType}
           dishes={uniqueDishes}
+          dishCategories={dishCategories}
         />
         <RecipeModal
           isOpen={recipeModalState.isOpen}
@@ -326,6 +348,8 @@ export default function Home() {
           onSave={handleSaveRecipe}
           meal={recipeModalState.meal}
           products={allProducts}
+          onAddNewProduct={(newProduct) => setProducts(prev => [...prev, newProduct])}
+          dishCategories={dishCategories}
         />
         <AiMealSuggest
           isOpen={isAiSheetOpen}
@@ -343,6 +367,7 @@ export default function Home() {
             dishes={uniqueDishes}
             onNewRecipe={() => handleOpenRecipeModal(null)}
             onEditRecipe={(meal) => handleOpenRecipeModal(meal)}
+            dishCategories={dishCategories}
         />
         <ProductListModal
             isOpen={productListModalOpen}
@@ -350,6 +375,7 @@ export default function Home() {
             products={allProducts}
             onSave={handleSaveProduct}
             onDelete={handleDeleteProduct}
+            productCategories={productCategories.filter(c => c !== 'from-recipe')}
         />
         <StatisticsModal
             isOpen={statisticsModalOpen}
@@ -357,7 +383,17 @@ export default function Home() {
             weeklyPlans={weeklyPlans}
             dishes={uniqueDishes}
         />
+        <CategoryManagerModal
+            isOpen={categoryManagerOpen}
+            onClose={() => setCategoryManagerOpen(false)}
+            dishCategories={dishCategories}
+            productCategories={productCategories.filter(c => c !== 'from-recipe')}
+            onSaveDishCategories={setDishCategories}
+            onSaveProductCategories={(cats) => setProductCategories([...cats, 'from-recipe'])}
+        />
       </div>
     </DndProvider>
   );
 }
+
+    

@@ -1,3 +1,4 @@
+
 export type MealType = 'breakfast' | 'lunch' | 'dinner';
 
 export const measurementUnits = [
@@ -5,7 +6,9 @@ export const measurementUnits = [
 ];
 
 export const productCategories = ['Dairy', 'Fruits', 'Vegetables', 'Meat', 'Fish', 'Bakery', 'Pantry', 'Frozen', 'Drinks', 'Other'] as const;
-export type ProductCategory = typeof productCategories[number] | 'from-recipe';
+export type ProductCategory = typeof productCategories[number] | 'from-recipe' | string;
+
+export const dishCategories = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Dessert', 'Soup', 'Salad', 'Main Course', 'Side Dish', 'Uncategorized'];
 
 export interface Product {
   id: string;
@@ -50,3 +53,5 @@ export interface DragItem {
   mealType?: MealType | string;
   mealId: string;
 }
+
+    

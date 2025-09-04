@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -9,14 +10,13 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import type { Meal, MealType, WeeklyPlan } from '@/lib/types';
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { ChevronsUpDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Label } from '../ui/label';
 
 interface MealModalProps {
   isOpen: boolean;
@@ -27,6 +27,7 @@ interface MealModalProps {
   day: keyof WeeklyPlan | null;
   mealType: MealType | null;
   dishes: Meal[];
+  dishCategories: string[];
 }
 
 export default function MealModal({
@@ -38,27 +39,36 @@ export default function MealModal({
   day,
   mealType,
   dishes,
+  dishCategories,
 }: MealModalProps) {
   const [selectedDishId, setSelectedDishId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
 
+  useEffect(() => {
+    if(isOpen) {
+      setSelectedDishId(null);
+    }
+  }, [isOpen]);
+
   const categorizedDishes = useMemo(() => {
+    const categories = [...dishCategories, 'Uncategorized'].reduce((acc, cat) => ({...acc, [cat]: []}), {} as Record<string, Meal[]>);
+    
     return dishes.reduce((acc, dish) => {
-      const category = dish.category || 'Uncategorized';
+      const category = dish.category && dishCategories.includes(dish.category) ? dish.category : 'Uncategorized';
       if (!acc[category]) {
         acc[category] = [];
       }
       acc[category].push(dish);
       return acc;
-    }, {} as Record<string, Meal[]>);
-  }, [dishes]);
+    }, categories);
+  }, [dishes, dishCategories]);
+  
   const categories = Object.keys(categorizedDishes).sort();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (selectedDishId) {
       onSave(selectedDishId);
-      setSelectedDishId(null);
     }
   };
 
@@ -69,7 +79,7 @@ export default function MealModal({
   const selectedDishName = dishes.find(d => d.id === selectedDishId)?.name;
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) { onClose(); setSelectedDishId(null); }}}>
+    <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[425px]">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
@@ -108,6 +118,7 @@ export default function MealModal({
                       <CommandList>
                         <CommandEmpty>No dish found.</CommandEmpty>
                         {categories.map(category => (
+                          categorizedDishes[category].length > 0 && (
                             <CommandGroup key={category} heading={category}>
                                 {categorizedDishes[category].map((dish) => (
                                     <CommandItem
@@ -128,6 +139,7 @@ export default function MealModal({
                                     </CommandItem>
                                 ))}
                             </CommandGroup>
+                          )
                         ))}
                       </CommandList>
                     </Command>
@@ -149,3 +161,5 @@ export default function MealModal({
     </Dialog>
   );
 }
+
+    

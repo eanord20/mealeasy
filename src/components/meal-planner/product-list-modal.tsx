@@ -1,3 +1,4 @@
+
 'use client';
 
 import { useState } from 'react';
@@ -12,7 +13,7 @@ import {
 } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Product, productCategories, measurementUnits } from '@/lib/types';
+import { Product, measurementUnits } from '@/lib/types';
 import { PlusCircle, Trash2, Edit } from 'lucide-react';
 import { ScrollArea } from '../ui/scroll-area';
 import { generateId } from '@/lib/utils';
@@ -29,9 +30,10 @@ interface ProductFormProps {
     product?: Product | null;
     onSave: (product: Product) => void;
     onCancel: () => void;
+    productCategories: string[];
 }
 
-function ProductForm({ product, onSave, onCancel }: ProductFormProps) {
+function ProductForm({ product, onSave, onCancel, productCategories }: ProductFormProps) {
     const [name, setName] = useState(product?.name || '');
     const [category, setCategory] = useState(product?.category || 'Other');
     const [unit, setUnit] = useState(product?.unit || 'pcs');
@@ -42,7 +44,7 @@ function ProductForm({ product, onSave, onCancel }: ProductFormProps) {
         onSave({
             id: product?.id || generateId(),
             name,
-            category,
+            category: category as Product['category'],
             unit,
         });
     };
@@ -57,7 +59,7 @@ function ProductForm({ product, onSave, onCancel }: ProductFormProps) {
                 </div>
                 <div>
                     <Label htmlFor="product-category">Category</Label>
-                    <select id="product-category" value={category} onChange={e => setCategory(e.target.value as Product['category'])} className="w-full border border-input rounded-md px-2 py-2 text-sm bg-background">
+                    <select id="product-category" value={category} onChange={e => setCategory(e.target.value)} className="w-full border border-input rounded-md px-2 py-2 text-sm bg-background">
                         {productCategories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
                     </select>
                 </div>
@@ -83,9 +85,10 @@ interface ProductListModalProps {
   products: Product[];
   onSave: (product: Product) => void;
   onDelete: (productId: string) => void;
+  productCategories: string[];
 }
 
-export default function ProductListModal({ isOpen, onClose, products, onSave, onDelete }: ProductListModalProps) {
+export default function ProductListModal({ isOpen, onClose, products, onSave, onDelete, productCategories }: ProductListModalProps) {
     const [showForm, setShowForm] = useState(false);
     const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
@@ -107,7 +110,7 @@ export default function ProductListModal({ isOpen, onClose, products, onSave, on
             {!showForm && (
                  <Button onClick={() => setShowForm(true)}><PlusCircle className="mr-2" /> Add New Product</Button>
             )}
-            {showForm && <ProductForm onSave={handleSave} onCancel={() => {setShowForm(false); setEditingProduct(null)}} product={editingProduct} />}
+            {showForm && <ProductForm onSave={handleSave} onCancel={() => {setShowForm(false); setEditingProduct(null)}} product={editingProduct} productCategories={productCategories}/>}
             
             <ScrollArea className="h-[60vh] mt-4">
                 <Table>
@@ -155,3 +158,5 @@ export default function ProductListModal({ isOpen, onClose, products, onSave, on
     </Dialog>
   );
 }
+
+    

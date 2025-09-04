@@ -1,3 +1,4 @@
+
 'use client';
 
 import type { DragItem, Meal, MealType, WeeklyPlan } from '@/lib/types';
@@ -31,8 +32,8 @@ export default function MealPlanner({
   onDeleteMeal,
 }: MealPlannerProps) {
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid grid-cols-[100px_1fr_1fr_1fr] gap-4 sticky top-16 bg-background py-2 z-10">
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-[80px_1fr_1fr_1fr] gap-2 sticky top-16 bg-background py-2 z-10">
             <div className="text-center font-bold text-lg text-primary-foreground/80 font-headline">Day</div>
             {mealTypes.map(mealType => (
                 <div key={mealType} className="text-center font-bold text-lg text-primary-foreground/80 font-headline capitalize">
@@ -41,7 +42,7 @@ export default function MealPlanner({
             ))}
         </div>
       {daysOfWeek.map(day => (
-        <div key={day} className="grid grid-cols-[100px_1fr_1fr_1fr] gap-4 items-start">
+        <div key={day} className="grid grid-cols-[80px_1fr_1fr_1fr] gap-2 items-start">
           <h2 className="text-left font-bold text-lg text-primary-foreground/80 font-headline pt-2 sticky top-32">
             {day}
           </h2>
@@ -77,3 +78,5 @@ export default function MealPlanner({
     </div>
   );
 }
+
+    

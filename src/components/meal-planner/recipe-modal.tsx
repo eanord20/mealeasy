@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,7 @@ import { Trash2, PlusCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
-import { cn } from '@/lib/utils';
+import { cn, generateId } from '@/lib/utils';
 import { Check, ChevronsUpDown } from 'lucide-react';
 
 
@@ -25,14 +26,14 @@ const measurementUnits = [
   'g', 'kg', 'ml', 'l', 'tsp', 'tbsp', 'cup', 'oz', 'lb', 'pcs',
 ];
 
-const dishCategories = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Dessert', 'Soup', 'Salad', 'Main Course', 'Side Dish', 'Uncategorized'];
-
 interface RecipeModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (recipe: Omit<Meal, 'id'>, mealId?: string) => void;
   meal: Meal | null;
   products: Product[];
+  onAddNewProduct: (product: Product) => void;
+  dishCategories: string[];
 }
 
 export default function RecipeModal({
@@ -40,7 +41,9 @@ export default function RecipeModal({
   onClose,
   onSave,
   meal,
-  products
+  products,
+  onAddNewProduct,
+  dishCategories
 }: RecipeModalProps) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<string>('Uncategorized');
@@ -52,7 +55,7 @@ export default function RecipeModal({
     if (isOpen) {
       setName(meal?.name || '');
       setCategory(meal?.category || 'Uncategorized');
-      setIngredients(meal?.ingredients || [{ id: new Date().toISOString(), name: '', quantity: '', unit: 'g' }]);
+      setIngredients(meal?.ingredients?.map(ing => ({...ing})) || [{ id: generateId(), name: '', quantity: '', unit: 'g' }]);
       setInstructions(meal?.instructions || '');
     }
   }, [isOpen, meal]);
@@ -77,10 +80,36 @@ export default function RecipeModal({
     newIngredients[index] = currentIngredient;
     setIngredients(newIngredients);
   };
+
+  const handleProductSelect = (index: number, productName: string) => {
+    const product = products.find(p => p.name.toLowerCase() === productName.toLowerCase());
+    const newIngredients = [...ingredients];
+    newIngredients[index] = {
+      ...newIngredients[index],
+      name: productName,
+      unit: product?.unit || newIngredients[index].unit || 'g',
+    };
+    setIngredients(newIngredients);
+    setOpenProducts(prev => ({...prev, [index]: false}));
+  };
+
+  const handleAddNewProductToRecipe = (index: number, productName: string) => {
+    if (!productName.trim() || products.some(p => p.name.toLowerCase() === productName.trim().toLowerCase())) {
+        return;
+    }
+    const newProduct: Product = {
+        id: generateId(),
+        name: productName.trim(),
+        category: 'Other',
+        unit: 'pcs'
+    };
+    onAddNewProduct(newProduct);
+    handleProductSelect(index, newProduct.name);
+  }
   
 
   const addIngredient = () => {
-    setIngredients([...ingredients, { id: new Date().toISOString(), name: '', quantity: '', unit: 'g' }]);
+    setIngredients([...ingredients, { id: generateId(), name: '', quantity: '', unit: 'g' }]);
   };
 
   const removeIngredient = (index: number) => {
@@ -93,7 +122,7 @@ export default function RecipeModal({
     if (name.trim()) {
       const finalIngredients = ingredients.filter(
         ing => ing.name && ing.name.trim() !== '' && ing.quantity !== ''
-      ).map(ing => ({...ing, id: ing.id || new Date().toISOString(), quantity: Number(ing.quantity)} as Ingredient));
+      ).map(ing => ({...ing, id: ing.id || generateId(), quantity: Number(ing.quantity)} as Ingredient));
 
       onSave({ name, category, ingredients: finalIngredients, instructions }, meal?.id);
     }
@@ -136,7 +165,7 @@ export default function RecipeModal({
                 onChange={(e) => setCategory(e.target.value)}
                 className="col-span-3 w-full border border-input rounded-md px-2 py-2 text-sm bg-background"
                 >
-                {dishCategories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                {[...dishCategories, 'Uncategorized'].filter((v, i, a) => a.indexOf(v) === i).sort().map(cat => <option key={cat} value={cat}>{cat}</option>)}
               </select>
             </div>
             
@@ -157,22 +186,29 @@ export default function RecipeModal({
                             </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-[200px] p-0">
-                            <Command>
+                            <Command 
+                                filter={(value, search) => {
+                                    if (value.toLowerCase().includes(search.toLowerCase())) return 1
+                                    return 0
+                                }}
+                            >
                             <CommandInput 
                                 placeholder="Search or add product..." 
                                 value={ing.name}
                                 onValueChange={(value) => handleIngredientChange(index, 'name', value)}
                             />
                             <CommandList>
-                                <CommandEmpty>No product found. Type to add.</CommandEmpty>
+                                <CommandEmpty 
+                                    onSelect={() => handleAddNewProductToRecipe(index, ing.name || '')}>
+                                        <div className='p-2 cursor-pointer'>Add "{ing.name}"</div>
+                                </CommandEmpty>
                                 <CommandGroup>
                                 {products.map((product) => (
                                     <CommandItem
                                     key={product.id}
                                     value={product.name}
                                     onSelect={(currentValue) => {
-                                        handleIngredientChange(index, 'name', currentValue);
-                                        setOpenProducts(prev => ({...prev, [index]: false}));
+                                        handleProductSelect(index, currentValue);
                                     }}
                                     >
                                     <Check
@@ -241,3 +277,5 @@ export default function RecipeModal({
     </Dialog>
   );
 }
+
+    

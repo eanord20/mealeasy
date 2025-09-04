@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -37,19 +38,23 @@ interface DishMenuProps {
     dishes: Meal[];
     onNewRecipe: () => void;
     onEditRecipe: (meal: Meal) => void;
+    dishCategories: string[];
   }
   
-  export default function DishMenu({ dishes, onNewRecipe, onEditRecipe }: DishMenuProps) {
+  export default function DishMenu({ dishes, onNewRecipe, onEditRecipe, dishCategories }: DishMenuProps) {
     const categorizedDishes = useMemo(() => {
-      return dishes.reduce((acc, dish) => {
-        const category = dish.category || 'Uncategorized';
-        if (!acc[category]) {
-          acc[category] = [];
-        }
-        acc[category].push(dish);
-        return acc;
-      }, {} as Record<string, Meal[]>);
-    }, [dishes]);
+        const categories = [...dishCategories, 'Uncategorized'].reduce((acc, cat) => ({...acc, [cat]: []}), {} as Record<string, Meal[]>);
+      
+        return dishes.reduce((acc, dish) => {
+          const category = dish.category && dishCategories.includes(dish.category) ? dish.category : 'Uncategorized';
+          if (!acc[category]) {
+            acc[category] = [];
+          }
+          acc[category].push(dish);
+          return acc;
+        }, categories);
+
+    }, [dishes, dishCategories]);
 
     const categories = Object.keys(categorizedDishes).sort();
   
@@ -70,12 +75,14 @@ interface DishMenuProps {
             {dishes.length > 0 ? (
                <Accordion type="multiple" defaultValue={categories} className="w-full">
                {categories.map(category => (
+                categorizedDishes[category].length > 0 && (
                  <AccordionItem value={category} key={category}>
                    <AccordionTrigger>{category}</AccordionTrigger>
                    <AccordionContent>
                      {categorizedDishes[category].map(dish => <DishMenuItem key={dish.id} dish={dish} onEdit={onEditRecipe} />)}
                    </AccordionContent>
                  </AccordionItem>
+                )
                ))}
              </Accordion>
             ) : (
@@ -88,3 +95,5 @@ interface DishMenuProps {
       </Card>
     );
   }
+
+    
