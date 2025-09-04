@@ -223,9 +223,9 @@ export default function ProductModal({
                                     {filteredProducts.map((product) => (
                                         <CommandItem
                                             key={product.id}
-                                            value={product.id}
-                                            onSelect={(currentValue) => {
-                                                setSelectedProductId(currentValue);
+                                            value={product.name}
+                                            onSelect={() => {
+                                                setSelectedProductId(product.id);
                                                 setOpen(false);
                                             }}
                                         >

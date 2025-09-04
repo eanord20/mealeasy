@@ -150,9 +150,9 @@ export default function MealModal({
                             {filteredDishes.map((dish) => (
                                 <CommandItem
                                     key={dish.id}
-                                    value={dish.id}
-                                    onSelect={(currentValue) => {
-                                        setSelectedDishId(currentValue);
+                                    value={dish.name}
+                                    onSelect={() => {
+                                        setSelectedDishId(dish.id);
                                         setOpen(false);
                                     }}
                                 >
