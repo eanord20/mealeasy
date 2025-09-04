@@ -11,7 +11,7 @@ interface MealPlannerProps {
   onDrop: (source: DragItem, target: {day: keyof WeeklyPlan, mealType: MealType}) => void;
   onEditRecipe: (meal: Meal) => void;
   onDeleteMeal: (day: keyof WeeklyPlan, mealType: MealType, mealId: string) => void;
-  onDeleteProduct: (day: keyof WeeklyPlan, mealType: MealType, productId: string, index: number) => void;
+  onDeleteProduct: (day: keyof WeeklyPlan, mealType: MealType, index: number) => void;
 }
 
 const daysOfWeek: (keyof WeeklyPlan)[] = [

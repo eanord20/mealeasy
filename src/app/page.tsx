@@ -224,22 +224,32 @@ export default function Home() {
 
   const handleSaveMeal = (mealId: string) => {
     if (!mealModalState.day || !mealModalState.mealType) return;
-    const newPlan = structuredClone(weeklyPlan);
-    const mealSlot = newPlan[mealModalState.day][mealModalState.mealType];
+    
+    const newWeeklyPlans = [...weeklyPlans];
+    const planToUpdate = structuredClone(newWeeklyPlans[activeWeek]);
+    const mealSlot = planToUpdate[mealModalState.day][mealModalState.mealType];
     const mealToAdd = uniqueDishes.find(d => d.id === mealId);
+
     if (mealToAdd) {
       mealSlot.meals.push(mealToAdd);
+      newWeeklyPlans[activeWeek] = planToUpdate;
+      setWeeklyPlans(newWeeklyPlans);
     }
-    setWeeklyPlan(newPlan);
+    
     handleCloseMealModal();
   };
 
   const handleSaveProductToPlan = (product: Product, quantity: number, unit: string) => {
     if (!productModalState.day || !productModalState.mealType) return;
-    const newPlan = structuredClone(weeklyPlan);
-    const mealSlot = newPlan[productModalState.day][productModalState.mealType];
-    mealSlot.products.push({ ...product, quantity });
-    setWeeklyPlan(newPlan);
+
+    const newWeeklyPlans = [...weeklyPlans];
+    const planToUpdate = structuredClone(newWeeklyPlans[activeWeek]);
+    const mealSlot = planToUpdate[productModalState.day][productModalState.mealType];
+    
+    mealSlot.products.push({ ...product, quantity, unit });
+    newWeeklyPlans[activeWeek] = planToUpdate;
+    setWeeklyPlans(newWeeklyPlans);
+
     handleCloseProductModal();
   };
 
@@ -256,7 +266,7 @@ export default function Home() {
     }
   };
 
-  const handleDeleteProductFromPlan = (day: keyof WeeklyPlan, mealType: MealType, productId: string, productIndex: number) => {
+  const handleDeleteProductFromPlan = (day: keyof WeeklyPlan, mealType: MealType, productIndex: number) => {
     const plan = weeklyPlans[activeWeek];
     const newPlan = structuredClone(plan);
     const mealSlot = newPlan[day][mealType];
@@ -321,6 +331,20 @@ export default function Home() {
   const handleDeleteProduct = (productId: string) => {
       setProducts(prev => prev.filter(p => p.id !== productId));
   }
+  
+  const handleSaveRecipeAndAddToPlan = (recipe: Omit<Meal, "id">, mealId?: string | undefined) => {
+    const savedRecipe = handleSaveRecipe(recipe, mealId);
+    // If we came from the meal modal, add it back to the plan
+    if (mealModalState.isOpen && mealModalState.day && mealModalState.mealType) {
+        const newWeeklyPlans = [...weeklyPlans];
+        const planToUpdate = structuredClone(newWeeklyPlans[activeWeek]);
+        const mealSlot = planToUpdate[mealModalState.day][mealModalState.mealType];
+        mealSlot.meals.push(savedRecipe);
+        newWeeklyPlans[activeWeek] = planToUpdate;
+        setWeeklyPlans(newWeeklyPlans);
+    }
+  }
+
 
   return (
     <DndProvider backend={HTML5Backend}>
@@ -402,16 +426,7 @@ export default function Home() {
         <RecipeModal
           isOpen={recipeModalState.isOpen}
           onClose={handleCloseRecipeModal}
-          onSave={(recipe, id) => {
-              const savedRecipe = handleSaveRecipe(recipe, id);
-              // If we came from the meal modal, add it back to the plan
-              if (mealModalState.isOpen && mealModalState.day && mealModalState.mealType) {
-                  const newPlan = structuredClone(weeklyPlan);
-                  const mealSlot = newPlan[mealModalState.day][mealModalState.mealType];
-                  mealSlot.meals.push(savedRecipe);
-                  setWeeklyPlan(newPlan);
-              }
-          }}
+          onSave={handleSaveRecipeAndAddToPlan}
           meal={recipeModalState.meal}
           products={allProducts}
           onAddNewProduct={(newProduct) => {
