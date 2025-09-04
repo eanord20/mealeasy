@@ -14,7 +14,7 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Product, measurementUnits } from '@/lib/types';
-import { PlusCircle, Trash2, Edit } from 'lucide-react';
+import { PlusCircle, Trash2, Edit, FolderKanban } from 'lucide-react';
 import { ScrollArea } from '../ui/scroll-area';
 import { generateId } from '@/lib/utils';
 import {
@@ -86,9 +86,10 @@ interface ProductListModalProps {
   onSave: (product: Product) => void;
   onDelete: (productId: string) => void;
   productCategories: string[];
+  onOpenCategoryManager: () => void;
 }
 
-export default function ProductListModal({ isOpen, onClose, products, onSave, onDelete, productCategories }: ProductListModalProps) {
+export default function ProductListModal({ isOpen, onClose, products, onSave, onDelete, productCategories, onOpenCategoryManager }: ProductListModalProps) {
     const [showForm, setShowForm] = useState(false);
     const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
@@ -103,8 +104,12 @@ export default function ProductListModal({ isOpen, onClose, products, onSave, on
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl">
-        <DialogHeader>
+        <DialogHeader className='flex-row justify-between items-center'>
           <DialogTitle>Product List</DialogTitle>
+          <Button onClick={() => {onClose(); onOpenCategoryManager();}} variant="outline" size="sm">
+            <FolderKanban />
+            Manage Categories
+          </Button>
         </DialogHeader>
         <div className="mt-4">
             {!showForm && (
@@ -158,5 +163,3 @@ export default function ProductListModal({ isOpen, onClose, products, onSave, on
     </Dialog>
   );
 }
-
-    

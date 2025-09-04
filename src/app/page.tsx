@@ -14,7 +14,7 @@ import ProductListModal from '@/components/meal-planner/product-list-modal';
 import StatisticsModal from '@/components/meal-planner/statistics-modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, BarChart2, CircleHelp, Utensils, List } from 'lucide-react';
+import { ShoppingCart, BarChart2, Utensils, List, Share2 } from 'lucide-react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { dishCategories as initialDishCategories, productCategories as initialProductCategories } from '@/lib/types';
@@ -349,7 +349,7 @@ export default function Home() {
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="flex flex-col min-h-screen bg-background">
-        <Header onOpenAiSuggest={() => setIsAiSheetOpen(true)} onOpenCategoryManager={() => setCategoryManagerOpen(true)} />
+        <Header onOpenAiSuggest={() => setIsAiSheetOpen(true)} />
         <main className="flex-grow p-4 md:p-6 lg:p-8">
           <Tabs value={activeWeek.toString()} onValueChange={(val) => setActiveWeek(parseInt(val, 10))} className="w-full">
             <TabsList className="grid w-full grid-cols-4 md:w-1/2 lg:w-1/3 mx-auto">
@@ -379,21 +379,21 @@ export default function Home() {
               <Utensils />
               Dish Menu
             </Button>
-            <Button variant="outline" onClick={() => setShoppingListModalOpen(true)}>
-              <ShoppingCart />
-              Shopping List
-            </Button>
-             <Button variant="outline" onClick={() => setProductListModalOpen(true)}>
+            <Button variant="outline" onClick={() => setProductListModalOpen(true)}>
               <List />
               Products
+            </Button>
+            <Button variant="outline" disabled>
+              <Share2 />
+              Share
             </Button>
             <Button variant="outline" onClick={() => setStatisticsModalOpen(true)}>
               <BarChart2 />
               Statistics
             </Button>
-            <Button variant="outline" disabled>
-              <CircleHelp />
-              Feature 5
+            <Button variant="outline" onClick={() => setShoppingListModalOpen(true)}>
+              <ShoppingCart />
+              Shopping List
             </Button>
           </div>
         </main>
@@ -452,6 +452,7 @@ export default function Home() {
             onNewRecipe={() => handleOpenRecipeModal(null)}
             onEditRecipe={(meal) => handleOpenRecipeModal(meal)}
             dishCategories={dishCategories}
+            onOpenCategoryManager={() => setCategoryManagerOpen(true)}
         />
         <ProductListModal
             isOpen={productListModalOpen}
@@ -460,6 +461,7 @@ export default function Home() {
             onSave={handleSaveProduct}
             onDelete={handleDeleteProduct}
             productCategories={productCategories.filter(c => c !== 'from-recipe')}
+            onOpenCategoryManager={() => setCategoryManagerOpen(true)}
         />
         <StatisticsModal
             isOpen={statisticsModalOpen}
