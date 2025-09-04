@@ -1,9 +1,16 @@
 export type MealType = 'breakfast' | 'lunch' | 'dinner';
 
+export interface Ingredient {
+  id: string;
+  name: string;
+  quantity: number | string;
+  unit: string;
+}
+
 export interface Meal {
   id: string;
   name: string;
-  ingredients?: string;
+  ingredients?: Ingredient[];
   instructions?: string;
 }
 

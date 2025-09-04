@@ -1,6 +1,6 @@
 'use client';
 
-import type { DragItem, Meal, MealType, WeeklyPlan } from '@/lib/types';
+import type { DragItem, Meal, MealType, WeeklyPlan, Ingredient } from '@/lib/types';
 import { useMemo, useState } from 'react';
 import { Header } from '@/components/layout/header';
 import AiMealSuggest from '@/components/meal-planner/ai-meal-suggest';
@@ -8,6 +8,8 @@ import MealModal from '@/components/meal-planner/meal-modal';
 import MealPlanner from '@/components/meal-planner/meal-planner';
 import DishMenu from '@/components/meal-planner/dish-menu';
 import RecipeModal from '@/components/meal-planner/recipe-modal';
+import ShoppingListModal from '@/components/meal-planner/shopping-list-modal';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 const days: (keyof WeeklyPlan)[] = [
   'Monday',
@@ -24,8 +26,11 @@ const initialWeeklyPlan: WeeklyPlan = days.reduce((acc, day) => {
   return acc;
 }, {} as WeeklyPlan);
 
+const initialWeeklyPlans: WeeklyPlan[] = Array(4).fill(0).map(() => structuredClone(initialWeeklyPlan));
+
 export default function Home() {
-  const [weeklyPlan, setWeeklyPlan] = useState<WeeklyPlan>(initialWeeklyPlan);
+  const [weeklyPlans, setWeeklyPlans] = useState<WeeklyPlan[]>(initialWeeklyPlans);
+  const [activeWeek, setActiveWeek] = useState(0);
   const [dishes, setDishes] = useState<Meal[]>([]);
   const [modalState, setModalState] = useState<{
     isOpen: boolean;
@@ -37,17 +42,50 @@ export default function Home() {
     isOpen: boolean;
     meal: Meal | null;
   }>({ isOpen: false, meal: null });
+  const [shoppingListModalOpen, setShoppingListModalOpen] = useState(false);
   const [isAiSheetOpen, setIsAiSheetOpen] = useState(false);
 
+  const weeklyPlan = weeklyPlans[activeWeek];
+
   const uniqueDishes: Meal[] = useMemo(() => {
-    const allMeals = Object.values(weeklyPlan)
-      .flatMap(day => Object.values(day))
-      .filter((meal): meal is Meal => meal !== null);
+    const allMeals = weeklyPlans.flat().flatMap(plan => 
+        Object.values(plan)
+            .flatMap(day => Object.values(day))
+            .filter((meal): meal is Meal => meal !== null)
+    );
     
     const combinedDishes = [...dishes, ...allMeals];
     const uniqueMeals = Array.from(new Map(combinedDishes.map(m => [m.id, m])).values());
     return uniqueMeals;
-  }, [weeklyPlan, dishes]);
+  }, [weeklyPlans, dishes]);
+
+  const shoppingList: Ingredient[] = useMemo(() => {
+    const ingredientsMap = new Map<string, Ingredient>();
+
+    Object.values(weeklyPlan).forEach(day => {
+      Object.values(day).forEach(meal => {
+        if (meal && meal.ingredients) {
+          meal.ingredients.forEach(ing => {
+            const key = `${ing.name.toLowerCase()}_${ing.unit}`;
+            if (ingredientsMap.has(key)) {
+              const existing = ingredientsMap.get(key)!;
+              existing.quantity = (Number(existing.quantity) || 0) + (Number(ing.quantity) || 0);
+            } else {
+              ingredientsMap.set(key, { ...ing });
+            }
+          });
+        }
+      });
+    });
+
+    return Array.from(ingredientsMap.values());
+  }, [weeklyPlan]);
+
+  const setWeeklyPlan = (plan: WeeklyPlan) => {
+    const newWeeklyPlans = [...weeklyPlans];
+    newWeeklyPlans[activeWeek] = plan;
+    setWeeklyPlans(newWeeklyPlans);
+  };
 
   const handleOpenModal = (
     day: keyof WeeklyPlan,
@@ -83,24 +121,23 @@ export default function Home() {
       return [...prev, newRecipe];
     });
 
-    // If it's an existing meal in the plan, update it there too
     if (mealId) {
-      setWeeklyPlan(prevPlan => {
-        const newPlan = structuredClone(prevPlan);
-        for (const day of days) {
-          for (const mealType of ['breakfast', 'lunch', 'dinner'] as MealType[]) {
-            if (newPlan[day][mealType]?.id === mealId) {
-              newPlan[day][mealType] = newRecipe;
+      const newWeeklyPlans = weeklyPlans.map(plan => {
+          const newPlan = structuredClone(plan);
+          for (const day of days) {
+            for (const mealType of ['breakfast', 'lunch', 'dinner'] as MealType[]) {
+              if (newPlan[day][mealType]?.id === mealId) {
+                newPlan[day][mealType] = newRecipe;
+              }
             }
           }
-        }
-        return newPlan;
+          return newPlan;
       });
+      setWeeklyPlans(newWeeklyPlans);
     }
 
     handleCloseRecipeModal();
   };
-
 
   const handleSaveMeal = (name: string, mealId?: string) => {
     if (!modalState.day || !modalState.mealType) return;
@@ -108,17 +145,21 @@ export default function Home() {
     const existingDish = uniqueDishes.find(d => d.name.toLowerCase() === name.toLowerCase());
     
     if (existingDish) {
-        setWeeklyPlan(prev => {
-            const newPlan = structuredClone(prev);
-            newPlan[modalState.day!][modalState.mealType!] = existingDish;
-            return newPlan;
+        setWeeklyPlan({
+            ...weeklyPlan,
+            [modalState.day!]: {
+                ...weeklyPlan[modalState.day!],
+                [modalState.mealType!]: existingDish
+            }
         });
     } else {
         const newMeal: Meal = { id: mealId || new Date().toISOString(), name };
-        setWeeklyPlan(prev => {
-            const newPlan = structuredClone(prev);
-            newPlan[modalState.day!][modalState.mealType!] = newMeal;
-            return newPlan;
+        setWeeklyPlan({
+            ...weeklyPlan,
+            [modalState.day!]: {
+                ...weeklyPlan[modalState.day!],
+                [modalState.mealType!]: newMeal
+            }
         });
     }
 
@@ -128,18 +169,19 @@ export default function Home() {
   const handleDeleteMeal = () => {
     if (!modalState.day || !modalState.mealType) return;
 
-    setWeeklyPlan(prev => {
-      const newPlan = structuredClone(prev);
-      newPlan[modalState.day!][modalState.mealType!] = null;
-      return newPlan;
+    setWeeklyPlan({
+        ...weeklyPlan,
+        [modalState.day!]: {
+            ...weeklyPlan[modalState.day!],
+            [modalState.mealType!]: null
+        }
     });
 
     handleCloseModal();
   };
 
   const handleDrop = (source: DragItem, target: DragItem) => {
-    setWeeklyPlan(currentPlan => {
-      const newPlan = structuredClone(currentPlan);
+      const newPlan = structuredClone(weeklyPlan);
       
       const sourceMeal = source.day === 'dish-menu' 
         ? uniqueDishes.find(d => d.id === source.mealType)
@@ -153,8 +195,7 @@ export default function Home() {
         newPlan[source.day as keyof WeeklyPlan][source.mealType] = targetMeal;
       }
 
-      return newPlan;
-    });
+      setWeeklyPlan(newPlan);
   };
 
   const addDishToPlan = (dishName: string) => {
@@ -165,38 +206,53 @@ export default function Home() {
       setDishes(prev => [...prev, mealToAdd]);
     }
     
-    // Find the first available slot and add the meal
     for (const day of days) {
       for (const mealType of ['breakfast', 'lunch', 'dinner'] as MealType[]) {
         if (!weeklyPlan[day][mealType]) {
-          setWeeklyPlan(prev => {
-            const newPlan = structuredClone(prev);
-            newPlan[day][mealType] = mealToAdd;
-            return newPlan;
-          });
+          const newPlan = structuredClone(weeklyPlan);
+          newPlan[day][mealType] = mealToAdd;
+          setWeeklyPlan(newPlan);
           return;
         }
       }
     }
   };
 
-
   return (
     <div className="flex flex-col min-h-screen bg-background">
-      <Header onOpenAiSuggest={() => setIsAiSheetOpen(true)} />
-      <main className="flex-grow p-4 md:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
-        <div className="lg:col-span-3">
-          <MealPlanner
-            plan={weeklyPlan}
-            onCardClick={handleOpenModal}
-            onDrop={handleDrop}
-            onEditRecipe={handleOpenRecipeModal}
-          />
-        </div>
-        <div className="lg:col-span-1">
-          <DishMenu dishes={uniqueDishes} onNewRecipe={() => handleOpenRecipeModal()} />
-        </div>
+      <Header 
+        onOpenAiSuggest={() => setIsAiSheetOpen(true)}
+        onOpenShoppingList={() => setShoppingListModalOpen(true)}
+      />
+      <main className="flex-grow p-4 md:p-6 lg:p-8">
+          <Tabs value={activeWeek.toString()} onValueChange={(val) => setActiveWeek(parseInt(val, 10))} className="w-full">
+            <TabsList className="grid w-full grid-cols-4 md:w-1/2 lg:w-1/3 mx-auto">
+              <TabsTrigger value="0">Week 1</TabsTrigger>
+              <TabsTrigger value="1">Week 2</TabsTrigger>
+              <TabsTrigger value="2">Week 3</TabsTrigger>
+              <TabsTrigger value="3">Week 4</TabsTrigger>
+            </TabsList>
+
+            {weeklyPlans.map((plan, index) => (
+                <TabsContent key={index} value={index.toString()}>
+                    <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 mt-6">
+                        <div className="lg:col-span-3">
+                            <MealPlanner
+                            plan={plan}
+                            onCardClick={handleOpenModal}
+                            onDrop={handleDrop}
+                            onEditRecipe={handleOpenRecipeModal}
+                            />
+                        </div>
+                        <div className="lg:col-span-1">
+                            <DishMenu dishes={uniqueDishes} onNewRecipe={() => handleOpenRecipeModal()} />
+                        </div>
+                    </div>
+                </TabsContent>
+            ))}
+        </Tabs>
       </main>
+
       <MealModal
         isOpen={modalState.isOpen}
         onClose={handleCloseModal}
@@ -217,6 +273,11 @@ export default function Home() {
         isOpen={isAiSheetOpen}
         onClose={() => setIsAiSheetOpen(false)}
         onAddToPlan={addDishToPlan}
+      />
+      <ShoppingListModal
+        isOpen={shoppingListModalOpen}
+        onClose={() => setShoppingListModalOpen(false)}
+        ingredients={shoppingList}
       />
     </div>
   );
