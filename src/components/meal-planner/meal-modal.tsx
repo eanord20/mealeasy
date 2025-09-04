@@ -17,6 +17,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { ChevronsUpDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Label } from '../ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
 
 interface MealModalProps {
   isOpen: boolean;
@@ -39,10 +41,13 @@ export default function MealModal({
 }: MealModalProps) {
   const [selectedDishId, setSelectedDishId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+
 
   useEffect(() => {
     if(isOpen) {
       setSelectedDishId(null);
+      setSelectedCategory('all');
     }
   }, [isOpen]);
 
@@ -60,6 +65,13 @@ export default function MealModal({
   }, [dishes, dishCategories]);
   
   const categories = Object.keys(categorizedDishes).sort();
+
+  const filteredDishes = useMemo(() => {
+    if (selectedCategory === 'all') {
+      return dishes;
+    }
+    return dishes.filter(dish => (dish.category || 'Uncategorized') === selectedCategory);
+  }, [dishes, selectedCategory]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,6 +101,24 @@ export default function MealModal({
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
+             <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="category" className="text-right">
+                    Category
+                </Label>
+                <div className="col-span-3">
+                    <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select a category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Categories</SelectItem>
+                            {categories.map(cat => (
+                                <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+             </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="name" className="text-right">
                 Dish
@@ -101,6 +131,7 @@ export default function MealModal({
                       role="combobox"
                       aria-expanded={open}
                       className="w-full justify-between"
+                      disabled={filteredDishes.length === 0}
                     >
                       {selectedDishId
                         ? selectedDishName
@@ -113,30 +144,26 @@ export default function MealModal({
                       <CommandInput placeholder="Search dish..." />
                       <CommandList>
                         <CommandEmpty>No dish found.</CommandEmpty>
-                        {categories.map(category => (
-                          categorizedDishes[category].length > 0 && (
-                            <CommandGroup key={category} heading={category}>
-                                {categorizedDishes[category].map((dish) => (
-                                    <CommandItem
-                                        key={dish.id}
-                                        value={dish.id}
-                                        onSelect={(currentValue) => {
-                                            setSelectedDishId(currentValue);
-                                            setOpen(false);
-                                        }}
-                                    >
-                                        <Check
-                                            className={cn(
-                                                "mr-2 h-4 w-4",
-                                                selectedDishId === dish.id ? "opacity-100" : "opacity-0"
-                                            )}
-                                        />
-                                        {dish.name}
-                                    </CommandItem>
-                                ))}
-                            </CommandGroup>
-                          )
-                        ))}
+                        <CommandGroup>
+                            {filteredDishes.map((dish) => (
+                                <CommandItem
+                                    key={dish.id}
+                                    value={dish.id}
+                                    onSelect={(currentValue) => {
+                                        setSelectedDishId(currentValue);
+                                        setOpen(false);
+                                    }}
+                                >
+                                    <Check
+                                        className={cn(
+                                            "mr-2 h-4 w-4",
+                                            selectedDishId === dish.id ? "opacity-100" : "opacity-0"
+                                        )}
+                                    />
+                                    {dish.name}
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
                       </CommandList>
                     </Command>
                   </PopoverContent>

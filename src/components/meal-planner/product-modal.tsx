@@ -18,7 +18,9 @@ import { ChevronsUpDown, Check } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Label } from '../ui/label';
 import { Input } from '../ui/input';
-import { productCategories } from '@/lib/types';
+import { productCategories as defaultProductCategories } from '@/lib/types';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+
 
 interface ProductModalProps {
   isOpen: boolean;
@@ -41,6 +43,8 @@ export default function ProductModal({
   const [quantity, setQuantity] = useState<number | string>(1);
   const [unit, setUnit] = useState<string>('pcs');
   const [open, setOpen] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+
 
   const selectedProduct = useMemo(() => {
     return products.find(p => p.id === selectedProductId);
@@ -51,6 +55,7 @@ export default function ProductModal({
       setSelectedProductId(null);
       setQuantity(1);
       setUnit('pcs');
+      setSelectedCategory('all');
     }
   }, [isOpen]);
 
@@ -60,20 +65,17 @@ export default function ProductModal({
       }
   }, [selectedProduct])
 
-  const categorizedProducts = useMemo(() => {
-    const categories = [...productCategories, 'Other'].reduce((acc, cat) => ({...acc, [cat]: []}), {} as Record<string, Product[]>);
-    
-    return products.reduce((acc, product) => {
-      const category = product.category && productCategories.includes(product.category as any) ? product.category : 'Other';
-      if (!acc[category]) {
-        acc[category] = [];
-      }
-      acc[category].push(product);
-      return acc;
-    }, categories);
+  const productCategories = useMemo(() => {
+    const allCats = new Set(products.map(p => p.category));
+    return Array.from(allCats).sort();
   }, [products]);
-  
-  const categories = Object.keys(categorizedProducts).sort();
+
+  const filteredProducts = useMemo(() => {
+    if (selectedCategory === 'all') {
+      return products;
+    }
+    return products.filter(product => product.category === selectedCategory);
+  }, [products, selectedCategory]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -102,6 +104,24 @@ export default function ProductModal({
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="category" className="text-right">
+                    Category
+                </Label>
+                <div className="col-span-3">
+                    <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                        <SelectTrigger>
+                            <SelectValue placeholder="Select a category" />
+                        </SelectTrigger>
+                        <SelectContent>
+                            <SelectItem value="all">All Categories</SelectItem>
+                            {productCategories.map(cat => (
+                                <SelectItem key={cat} value={cat}>{cat}</SelectItem>
+                            ))}
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="product" className="text-right">
                 Product
               </Label>
@@ -113,6 +133,7 @@ export default function ProductModal({
                       role="combobox"
                       aria-expanded={open}
                       className="w-full justify-between"
+                      disabled={filteredProducts.length === 0}
                     >
                       {selectedProduct
                         ? selectedProduct.name
@@ -125,30 +146,26 @@ export default function ProductModal({
                       <CommandInput placeholder="Search product..." />
                       <CommandList>
                         <CommandEmpty>No product found.</CommandEmpty>
-                        {categories.map(category => (
-                          categorizedProducts[category].length > 0 && (
-                            <CommandGroup key={category} heading={category}>
-                                {categorizedProducts[category].map((product) => (
-                                    <CommandItem
-                                        key={product.id}
-                                        value={product.id}
-                                        onSelect={(currentValue) => {
-                                            setSelectedProductId(currentValue);
-                                            setOpen(false);
-                                        }}
-                                    >
-                                        <Check
-                                            className={cn(
-                                                "mr-2 h-4 w-4",
-                                                selectedProductId === product.id ? "opacity-100" : "opacity-0"
-                                            )}
-                                        />
-                                        {product.name}
-                                    </CommandItem>
-                                ))}
-                            </CommandGroup>
-                          )
-                        ))}
+                        <CommandGroup>
+                            {filteredProducts.map((product) => (
+                                <CommandItem
+                                    key={product.id}
+                                    value={product.id}
+                                    onSelect={(currentValue) => {
+                                        setSelectedProductId(currentValue);
+                                        setOpen(false);
+                                    }}
+                                >
+                                    <Check
+                                        className={cn(
+                                            "mr-2 h-4 w-4",
+                                            selectedProductId === product.id ? "opacity-100" : "opacity-0"
+                                        )}
+                                    />
+                                    {product.name}
+                                </CommandItem>
+                            ))}
+                        </CommandGroup>
                       </CommandList>
                     </Command>
                   </PopoverContent>
