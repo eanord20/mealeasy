@@ -34,7 +34,7 @@ function MealItem({ meal, day, mealType, onEditRecipe, onDelete }: MealItemProps
     <div
       ref={drag}
       className={cn(
-        "w-full p-2 flex items-center justify-between cursor-grab active:cursor-grabbing group/meal-item hover:bg-accent rounded-md",
+        "w-full p-1 flex items-center justify-between cursor-grab active:cursor-grabbing group/meal-item hover:bg-accent rounded-md",
         isDragging && 'opacity-50'
         )}
     >
@@ -60,7 +60,7 @@ interface ProductItemProps {
   
   function ProductItem({ product, onDelete }: ProductItemProps) {
     return (
-      <div className="w-full p-2 flex items-center justify-between group/product-item hover:bg-accent rounded-md">
+      <div className="w-full p-1 flex items-center justify-between group/product-item hover:bg-accent rounded-md">
         <p className="flex-grow text-sm truncate">
           {product.name} <span className='text-muted-foreground'>({product.quantity} {product.unit})</span>
         </p>
@@ -119,7 +119,7 @@ export default function MealCard({
         className={cn('flex-grow flex flex-col items-center justify-start p-2 min-h-[100px] gap-1')}
       >
         {hasItems ? (
-          <div className="w-full space-y-1">
+          <div className="w-full space-y-0.5">
             {mealSlot.meals.map(meal => (
                 <MealItem
                     key={meal.id}
@@ -166,3 +166,5 @@ export default function MealCard({
     </Card>
   );
 }
+
+    

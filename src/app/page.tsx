@@ -124,47 +124,6 @@ export default function Home() {
     return Array.from(new Map(combinedDishes.map(m => [m.id, m])).values());
   }, [weeklyPlans, dishes]);
 
-  const shoppingList: Ingredient[] = useMemo(() => {
-    const ingredientsMap = new Map<string, Ingredient>();
-    
-    const processMeal = (meal: Meal) => {
-        if (meal && meal.ingredients) {
-            meal.ingredients.forEach(ing => {
-              const key = `${ing.name.toLowerCase()}_${ing.unit}`;
-              if (ingredientsMap.has(key)) {
-                const existing = ingredientsMap.get(key)!;
-                existing.quantity = (Number(existing.quantity) || 0) + (Number(ing.quantity) || 0);
-              } else {
-                ingredientsMap.set(key, { ...ing });
-              }
-            });
-        }
-    }
-
-    const processProduct = (product: Product & { quantity: number | string }) => {
-        const key = `${product.name.toLowerCase()}_${product.unit}`;
-        if (ingredientsMap.has(key)) {
-            const existing = ingredientsMap.get(key)!;
-            existing.quantity = (Number(existing.quantity) || 0) + (Number(product.quantity) || 0);
-        } else {
-            ingredientsMap.set(key, {
-                id: product.id,
-                name: product.name,
-                quantity: product.quantity,
-                unit: product.unit,
-            });
-        }
-    }
-
-    Object.values(weeklyPlan).forEach(day => {
-      Object.values(day).forEach(mealSlot => {
-          mealSlot.meals.forEach(processMeal);
-          mealSlot.products.forEach(processProduct);
-      });
-    });
-
-    return Array.from(ingredientsMap.values());
-  }, [weeklyPlan]);
 
   const setWeeklyPlan = (plan: WeeklyPlan) => {
     const newWeeklyPlans = [...weeklyPlans];
@@ -443,7 +402,7 @@ export default function Home() {
         <ShoppingListModal
           isOpen={shoppingListModalOpen}
           onClose={() => setShoppingListModalOpen(false)}
-          ingredients={shoppingList}
+          weeklyPlan={weeklyPlan}
         />
         <DishMenuModal
             isOpen={dishMenuModalOpen}
@@ -481,3 +440,5 @@ export default function Home() {
     </DndProvider>
   );
 }
+
+    
