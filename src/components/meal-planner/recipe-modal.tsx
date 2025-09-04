@@ -199,10 +199,12 @@ export default function RecipeModal({
                                 onValueChange={(value) => setProductSearch(prev => ({...prev, [index]: value}))}
                             />
                             <CommandList>
-                                <CommandEmpty
+                                <CommandEmpty>
+                                    <CommandItem
                                     onSelect={() => handleAddNewProductToRecipe(index, productSearch[index] || '')}
-                                >
-                                    <div className='p-2 cursor-pointer'>Add "{productSearch[index]}"</div>
+                                    >
+                                    Add "{productSearch[index]}"
+                                    </CommandItem>
                                 </CommandEmpty>
                                 <CommandGroup>
                                 {products.map((product) => (

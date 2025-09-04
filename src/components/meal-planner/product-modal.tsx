@@ -131,9 +131,9 @@ export default function ProductModal({
                                 {categorizedProducts[category].map((product) => (
                                     <CommandItem
                                         key={product.id}
-                                        value={product.name}
-                                        onSelect={() => {
-                                            setSelectedProductId(product.id);
+                                        value={product.id}
+                                        onSelect={(currentValue) => {
+                                            setSelectedProductId(currentValue);
                                             setOpen(false);
                                         }}
                                     >
@@ -172,4 +172,3 @@ export default function ProductModal({
     </Dialog>
   );
 }
-
