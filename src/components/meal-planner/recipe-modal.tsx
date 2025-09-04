@@ -86,6 +86,7 @@ export default function RecipeModal({
     const newIngredients = [...ingredients];
     newIngredients[index] = {
       ...newIngredients[index],
+      id: newIngredients[index].id || generateId(),
       name: product?.name || productName,
       unit: product?.unit || newIngredients[index].unit || 'g',
     };
@@ -96,6 +97,10 @@ export default function RecipeModal({
 
   const handleAddNewProductToRecipe = (index: number, productName: string) => {
     if (!productName.trim() || products.some(p => p.name.toLowerCase() === productName.trim().toLowerCase())) {
+        const existingProduct = products.find(p => p.name.toLowerCase() === productName.trim().toLowerCase());
+        if (existingProduct) {
+            handleProductSelect(index, existingProduct.name);
+        }
         return;
     }
     const newProduct: Product = {
@@ -197,13 +202,18 @@ export default function RecipeModal({
                                 placeholder="Search or add product..." 
                                 value={productSearch[index]}
                                 onValueChange={(value) => setProductSearch(prev => ({...prev, [index]: value}))}
+                                onKeyDown={(e) => {
+                                    if(e.key === 'Enter') {
+                                        handleAddNewProductToRecipe(index, productSearch[index] || '')
+                                    }
+                                }}
                             />
                             <CommandList>
                                 <CommandEmpty>
                                     <CommandItem
-                                    onSelect={() => handleAddNewProductToRecipe(index, productSearch[index] || '')}
+                                        onSelect={() => handleAddNewProductToRecipe(index, productSearch[index] || '')}
                                     >
-                                    Add "{productSearch[index]}"
+                                        Add "{productSearch[index]}"
                                     </CommandItem>
                                 </CommandEmpty>
                                 <CommandGroup>

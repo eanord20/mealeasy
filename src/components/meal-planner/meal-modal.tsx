@@ -14,7 +14,7 @@ import type { Meal, MealType, WeeklyPlan } from '@/lib/types';
 import { useMemo, useState, useEffect } from 'react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { ChevronsUpDown, Check } from 'lucide-react';
+import { ChevronsUpDown, Check, PlusCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -28,6 +28,7 @@ interface MealModalProps {
   mealType: MealType | null;
   dishes: Meal[];
   dishCategories: string[];
+  onNewRecipe: () => void;
 }
 
 export default function MealModal({
@@ -38,6 +39,7 @@ export default function MealModal({
   mealType,
   dishes,
   dishCategories,
+  onNewRecipe,
 }: MealModalProps) {
   const [selectedDishId, setSelectedDishId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
@@ -169,6 +171,12 @@ export default function MealModal({
                   </PopoverContent>
                 </Popover>
               </div>
+            </div>
+            <div className="flex justify-end">
+                <Button type="button" variant="link" onClick={onNewRecipe}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    New Recipe
+                </Button>
             </div>
           </div>
           <DialogFooter>

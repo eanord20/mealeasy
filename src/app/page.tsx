@@ -219,6 +219,7 @@ export default function Home() {
       setWeeklyPlans(newWeeklyPlans);
     }
     handleCloseRecipeModal();
+    return newRecipe;
   };
 
   const handleSaveMeal = (mealId: string) => {
@@ -314,6 +315,7 @@ export default function Home() {
         }
         return [...prev, product];
     });
+    return product;
   }
 
   const handleDeleteProduct = (productId: string) => {
@@ -379,6 +381,10 @@ export default function Home() {
           mealType={mealModalState.mealType}
           dishes={uniqueDishes}
           dishCategories={dishCategories}
+          onNewRecipe={() => {
+            handleCloseMealModal();
+            handleOpenRecipeModal(null);
+          }}
         />
         <ProductModal
           isOpen={productModalState.isOpen}
@@ -387,11 +393,25 @@ export default function Home() {
           day={productModalState.day}
           mealType={productModalState.mealType}
           products={allProducts.filter(p => p.category !== 'from-recipe')}
+          onNewProduct={(newProduct) => {
+            handleCloseProductModal();
+            return handleSaveProduct(newProduct);
+          }}
+          productCategories={productCategories.filter(c => c !== 'from-recipe')}
         />
         <RecipeModal
           isOpen={recipeModalState.isOpen}
           onClose={handleCloseRecipeModal}
-          onSave={handleSaveRecipe}
+          onSave={(recipe, id) => {
+              const savedRecipe = handleSaveRecipe(recipe, id);
+              // If we came from the meal modal, add it back to the plan
+              if (mealModalState.isOpen && mealModalState.day && mealModalState.mealType) {
+                  const newPlan = structuredClone(weeklyPlan);
+                  const mealSlot = newPlan[mealModalState.day][mealModalState.mealType];
+                  mealSlot.meals.push(savedRecipe);
+                  setWeeklyPlan(newPlan);
+              }
+          }}
           meal={recipeModalState.meal}
           products={allProducts}
           onAddNewProduct={(newProduct) => {
