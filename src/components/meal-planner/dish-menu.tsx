@@ -4,62 +4,87 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Meal } from '@/lib/types';
-import { PlusCircle, Utensils } from 'lucide-react';
+import { PlusCircle, Utensils, Edit } from 'lucide-react';
+import { useDrag } from 'react-dnd';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
+import { useMemo } from 'react';
 
-interface DishMenuProps {
-  dishes: Meal[];
-  onNewRecipe: () => void;
+interface DishMenuItemProps {
+  dish: Meal;
+  onEdit: (meal: Meal) => void;
 }
 
-function DishMenuItem({ dish }: { dish: Meal }) {
-  const handleDragStart = (e: React.DragEvent<HTMLDivElement>) => {
-    e.dataTransfer.setData(
-      'application/json',
-      JSON.stringify({ day: 'dish-menu', mealType: dish.id, mealId: dish.id })
-    );
-    e.currentTarget.style.opacity = '0.4';
-  };
-
-  const handleDragEnd = (e: React.DragEvent<HTMLDivElement>) => {
-    e.currentTarget.style.opacity = '1';
-  };
+function DishMenuItem({ dish, onEdit }: DishMenuItemProps) {
+  const [, drag] = useDrag(() => ({
+    type: 'meal',
+    item: { mealId: dish.id, day: 'dish-menu' },
+  }));
 
   return (
     <div
-      draggable
-      onDragStart={handleDragStart}
-      onDragEnd={handleDragEnd}
-      className="p-3 mb-2 bg-card border rounded-lg cursor-grab active:cursor-grabbing"
+      ref={drag}
+      className="p-3 mb-2 bg-card border rounded-lg cursor-grab active:cursor-grabbing flex justify-between items-center group"
     >
-      {dish.name}
+      <span>{dish.name}</span>
+      <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100" onClick={() => onEdit(dish)}>
+          <Edit className="h-4 w-4" />
+      </Button>
     </div>
   );
 }
 
-export default function DishMenu({ dishes, onNewRecipe }: DishMenuProps) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
-        <CardTitle className="text-lg font-bold">Dish Menu</CardTitle>
-        <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" onClick={onNewRecipe}>
-                <PlusCircle className="h-4 w-4 mr-2" />
-                New Recipe
-            </Button>
-            <Utensils className="h-5 w-5 text-muted-foreground" />
-        </div>
-      </CardHeader>
-      <CardContent>
-        <ScrollArea className="h-96">
-          {dishes.length > 0 ? (
-            dishes.map(dish => <DishMenuItem key={dish.id} dish={dish} />)
-          ) : (
-            <p className="text-muted-foreground text-sm text-center pt-4">
-              Add meals or recipes to see them here.
-            </p>
-          )}
-        </ScrollArea>
-      </CardContent>
-    </Card>
-  );
-}
+interface DishMenuProps {
+    dishes: Meal[];
+    onNewRecipe: () => void;
+    onEditRecipe: (meal: Meal) => void;
+  }
+  
+  export default function DishMenu({ dishes, onNewRecipe, onEditRecipe }: DishMenuProps) {
+    const categorizedDishes = useMemo(() => {
+      return dishes.reduce((acc, dish) => {
+        const category = dish.category || 'Uncategorized';
+        if (!acc[category]) {
+          acc[category] = [];
+        }
+        acc[category].push(dish);
+        return acc;
+      }, {} as Record<string, Meal[]>);
+    }, [dishes]);
+
+    const categories = Object.keys(categorizedDishes).sort();
+  
+    return (
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between">
+          <CardTitle className="text-lg font-bold flex items-center gap-2">
+            <Utensils />
+            Dish Menu
+            </CardTitle>
+          <Button variant="outline" size="sm" onClick={onNewRecipe}>
+            <PlusCircle className="mr-2" />
+            New Recipe
+          </Button>
+        </CardHeader>
+        <CardContent>
+          <ScrollArea className="h-96">
+            {dishes.length > 0 ? (
+               <Accordion type="multiple" defaultValue={categories} className="w-full">
+               {categories.map(category => (
+                 <AccordionItem value={category} key={category}>
+                   <AccordionTrigger>{category}</AccordionTrigger>
+                   <AccordionContent>
+                     {categorizedDishes[category].map(dish => <DishMenuItem key={dish.id} dish={dish} onEdit={onEditRecipe} />)}
+                   </AccordionContent>
+                 </AccordionItem>
+               ))}
+             </Accordion>
+            ) : (
+              <p className="text-muted-foreground text-sm text-center pt-4">
+                Add recipes to see them here.
+              </p>
+            )}
+          </ScrollArea>
+        </CardContent>
+      </Card>
+    );
+  }

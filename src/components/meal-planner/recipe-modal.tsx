@@ -12,34 +12,46 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
-import type { Meal, Ingredient } from '@/lib/types';
+import type { Meal, Ingredient, Product } from '@/lib/types';
 import { Trash2, PlusCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
+import { Check, ChevronsUpDown } from 'lucide-react';
+
+
+const measurementUnits = [
+  'g', 'kg', 'ml', 'l', 'tsp', 'tbsp', 'cup', 'oz', 'lb', 'pcs',
+];
+
+const dishCategories = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Dessert', 'Soup', 'Salad', 'Main Course', 'Side Dish', 'Uncategorized'];
 
 interface RecipeModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (recipe: Omit<Meal, 'id'>, mealId?: string) => void;
   meal: Meal | null;
+  products: Product[];
 }
-
-const measurementUnits = [
-  'g', 'kg', 'ml', 'l', 'tsp', 'tbsp', 'cup', 'oz', 'lb', 'pcs',
-];
 
 export default function RecipeModal({
   isOpen,
   onClose,
   onSave,
   meal,
+  products
 }: RecipeModalProps) {
   const [name, setName] = useState('');
-  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [category, setCategory] = useState<string>('Uncategorized');
+  const [ingredients, setIngredients] = useState<Partial<Ingredient>[]>([]);
   const [instructions, setInstructions] = useState('');
+  const [openProducts, setOpenProducts] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     if (isOpen) {
       setName(meal?.name || '');
+      setCategory(meal?.category || 'Uncategorized');
       setIngredients(meal?.ingredients || [{ id: new Date().toISOString(), name: '', quantity: '', unit: 'g' }]);
       setInstructions(meal?.instructions || '');
     }
@@ -47,13 +59,25 @@ export default function RecipeModal({
 
   const handleIngredientChange = (index: number, field: keyof Ingredient, value: string | number) => {
     const newIngredients = [...ingredients];
+    const currentIngredient = { ...newIngredients[index] };
+  
     if (field === 'quantity') {
-      newIngredients[index][field] = value === '' ? '' : Number(value);
+      currentIngredient[field] = value === '' ? '' : Number(value);
     } else {
-      newIngredients[index][field] = value as string;
+      currentIngredient[field] = value as string;
     }
+  
+    if (field === 'name') {
+      const product = products.find(p => p.name.toLowerCase() === (value as string).toLowerCase());
+      if (product) {
+        currentIngredient.unit = product.unit;
+      }
+    }
+  
+    newIngredients[index] = currentIngredient;
     setIngredients(newIngredients);
   };
+  
 
   const addIngredient = () => {
     setIngredients([...ingredients, { id: new Date().toISOString(), name: '', quantity: '', unit: 'g' }]);
@@ -68,10 +92,10 @@ export default function RecipeModal({
     e.preventDefault();
     if (name.trim()) {
       const finalIngredients = ingredients.filter(
-        ing => ing.name.trim() !== '' && ing.quantity !== ''
-      ).map(ing => ({...ing, quantity: Number(ing.quantity)}));
+        ing => ing.name && ing.name.trim() !== '' && ing.quantity !== ''
+      ).map(ing => ({...ing, id: ing.id || new Date().toISOString(), quantity: Number(ing.quantity)} as Ingredient));
 
-      onSave({ name, ingredients: finalIngredients, instructions }, meal?.id);
+      onSave({ name, category, ingredients: finalIngredients, instructions }, meal?.id);
     }
   };
 
@@ -101,18 +125,71 @@ export default function RecipeModal({
                 required
               />
             </div>
+
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="recipe-category" className="text-right">
+                Category
+              </Label>
+              <select
+                id="recipe-category"
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                className="col-span-3 w-full border border-input rounded-md px-2 py-2 text-sm bg-background"
+                >
+                {dishCategories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
+              </select>
+            </div>
             
             <div className="grid grid-cols-4 items-start gap-4">
               <Label className="text-right pt-2">Ingredients</Label>
               <div className="col-span-3 space-y-2">
                 {ingredients.map((ing, index) => (
-                  <div key={ing.id} className="flex items-center gap-2">
-                    <Input
-                      type="text"
-                      placeholder="Ingredient name"
-                      value={ing.name}
-                      onChange={(e) => handleIngredientChange(index, 'name', e.target.value)}
-                    />
+                  <div key={index} className="flex items-center gap-2">
+                     <Popover open={openProducts[index]} onOpenChange={(isOpen) => setOpenProducts(prev => ({...prev, [index]: isOpen}))}>
+                        <PopoverTrigger asChild>
+                            <Button
+                            variant="outline"
+                            role="combobox"
+                            className="w-[180px] justify-between"
+                            >
+                            {ing.name || "Select product..."}
+                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[200px] p-0">
+                            <Command>
+                            <CommandInput 
+                                placeholder="Search or add product..." 
+                                value={ing.name}
+                                onValueChange={(value) => handleIngredientChange(index, 'name', value)}
+                            />
+                            <CommandList>
+                                <CommandEmpty>No product found. Type to add.</CommandEmpty>
+                                <CommandGroup>
+                                {products.map((product) => (
+                                    <CommandItem
+                                    key={product.id}
+                                    value={product.name}
+                                    onSelect={(currentValue) => {
+                                        handleIngredientChange(index, 'name', currentValue);
+                                        setOpenProducts(prev => ({...prev, [index]: false}));
+                                    }}
+                                    >
+                                    <Check
+                                        className={cn(
+                                        "mr-2 h-4 w-4",
+                                        ing.name?.toLowerCase() === product.name.toLowerCase() ? "opacity-100" : "opacity-0"
+                                        )}
+                                    />
+                                    {product.name}
+                                    </CommandItem>
+                                ))}
+                                </CommandGroup>
+                            </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
+
                     <Input
                       type="number"
                       placeholder="Qty"

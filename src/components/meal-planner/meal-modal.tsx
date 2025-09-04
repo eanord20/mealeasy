@@ -12,12 +12,16 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { Meal, MealType, WeeklyPlan } from '@/lib/types';
-import { useEffect, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { ChevronsUpDown, Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 interface MealModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (name: string, mealId?: string) => void;
+  onSave: (mealId: string) => void;
   onDelete: () => void;
   meal: Meal | null;
   day: keyof WeeklyPlan | null;
@@ -35,20 +39,26 @@ export default function MealModal({
   mealType,
   dishes,
 }: MealModalProps) {
-  const [name, setName] = useState('');
+  const [selectedDishId, setSelectedDishId] = useState<string | null>(null);
+  const [open, setOpen] = useState(false);
 
-  useEffect(() => {
-    if (isOpen && meal) {
-      setName(meal.name);
-    } else {
-      setName('');
-    }
-  }, [isOpen, meal]);
+  const categorizedDishes = useMemo(() => {
+    return dishes.reduce((acc, dish) => {
+      const category = dish.category || 'Uncategorized';
+      if (!acc[category]) {
+        acc[category] = [];
+      }
+      acc[category].push(dish);
+      return acc;
+    }, {} as Record<string, Meal[]>);
+  }, [dishes]);
+  const categories = Object.keys(categorizedDishes).sort();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (name.trim()) {
-      onSave(name, meal?.id);
+    if (selectedDishId) {
+      onSave(selectedDishId);
+      setSelectedDishId(null);
     }
   };
 
@@ -56,40 +66,73 @@ export default function MealModal({
     ? mealType.charAt(0).toUpperCase() + mealType.slice(1)
     : '';
 
+  const selectedDishName = dishes.find(d => d.id === selectedDishId)?.name;
+
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) { onClose(); setSelectedDishId(null); }}}>
       <DialogContent className="sm:max-w-[425px]">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>
-              {meal ? 'Edit Meal' : 'Add Meal'}
-            </DialogTitle>
+            <DialogTitle>{meal ? 'Edit Meal' : 'Add Meal'}</DialogTitle>
             <DialogDescription>
-              {meal ? 'Change the details for' : 'Add a meal for'}{' '}
+              Add a meal for{' '}
               <span className="font-semibold text-primary-foreground">
                 {day}'s {mealTypeTitle}
               </span>
-              . Type to search for an existing dish or create a new one.
+              . Select a dish from your menu.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="name" className="text-right">
-                Meal
+                Dish
               </Label>
-              <div className="col-span-3 relative">
-                <Input
-                  id="name"
-                  value={name}
-                  onChange={e => setName(e.target.value)}
-                  className="w-full"
-                  placeholder="e.g., Avocado Toast"
-                  autoFocus
-                  list="dish-suggestions"
-                />
-                <datalist id="dish-suggestions">
-                    {dishes.map(d => <option key={d.id} value={d.name} />)}
-                </datalist>
+              <div className="col-span-3">
+              <Popover open={open} onOpenChange={setOpen}>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      role="combobox"
+                      aria-expanded={open}
+                      className="w-full justify-between"
+                    >
+                      {selectedDishId
+                        ? selectedDishName
+                        : "Select dish..."}
+                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-[300px] p-0">
+                    <Command>
+                      <CommandInput placeholder="Search dish..." />
+                      <CommandList>
+                        <CommandEmpty>No dish found.</CommandEmpty>
+                        {categories.map(category => (
+                            <CommandGroup key={category} heading={category}>
+                                {categorizedDishes[category].map((dish) => (
+                                    <CommandItem
+                                        key={dish.id}
+                                        value={dish.name}
+                                        onSelect={() => {
+                                            setSelectedDishId(dish.id);
+                                            setOpen(false);
+                                        }}
+                                    >
+                                        <Check
+                                            className={cn(
+                                                "mr-2 h-4 w-4",
+                                                selectedDishId === dish.id ? "opacity-100" : "opacity-0"
+                                            )}
+                                        />
+                                        {dish.name}
+                                    </CommandItem>
+                                ))}
+                            </CommandGroup>
+                        ))}
+                      </CommandList>
+                    </Command>
+                  </PopoverContent>
+                </Popover>
               </div>
             </div>
           </div>
@@ -99,7 +142,7 @@ export default function MealModal({
                 Delete
               </Button>
             )}
-            <Button type="submit">Save changes</Button>
+            <Button type="submit" disabled={!selectedDishId}>Save changes</Button>
           </DialogFooter>
         </form>
       </DialogContent>

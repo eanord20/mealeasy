@@ -1,5 +1,19 @@
 export type MealType = 'breakfast' | 'lunch' | 'dinner';
 
+export const measurementUnits = [
+  'g', 'kg', 'ml', 'l', 'tsp', 'tbsp', 'cup', 'oz', 'lb', 'pcs',
+];
+
+export const productCategories = ['Dairy', 'Fruits', 'Vegetables', 'Meat', 'Fish', 'Bakery', 'Pantry', 'Frozen', 'Drinks', 'Other'] as const;
+export type ProductCategory = typeof productCategories[number] | 'from-recipe';
+
+export interface Product {
+  id: string;
+  name: string;
+  category: ProductCategory;
+  unit: string;
+}
+
 export interface Ingredient {
   id: string;
   name: string;
@@ -10,6 +24,7 @@ export interface Ingredient {
 export interface Meal {
   id: string;
   name: string;
+  category: string;
   ingredients?: Ingredient[];
   instructions?: string;
 }
@@ -32,6 +47,6 @@ export interface WeeklyPlan {
 
 export interface DragItem {
   day: keyof WeeklyPlan | 'dish-menu';
-  mealType: MealType | string; // string for dishId from dish-menu
-  mealId?: string;
+  mealType?: MealType | string;
+  mealId: string;
 }

@@ -13,8 +13,8 @@ export function Header({ onOpenAiSuggest }: HeaderProps) {
           MealEase
         </h1>
         <div className="flex items-center gap-2">
-            <Button onClick={onOpenAiSuggest} variant="outline" size="sm">
-                <Sparkles className="mr-2 h-4 w-4" />
+            <Button onClick={onOpenAiSuggest}>
+                <Sparkles />
                 AI Suggestions
             </Button>
         </div>
