@@ -11,17 +11,19 @@ import {
 } from '@/components/ui/sheet';
 import { Textarea } from '@/components/ui/textarea';
 import { useToast } from '@/hooks/use-toast';
-import { Bot, Loader2 } from 'lucide-react';
+import { Bot, Loader2, PlusSquare } from 'lucide-react';
 import { useState } from 'react';
 
 interface AiMealSuggestProps {
   isOpen: boolean;
   onClose: () => void;
+  onAddToPlan: (dishName: string) => void;
 }
 
 export default function AiMealSuggest({
   isOpen,
   onClose,
+  onAddToPlan,
 }: AiMealSuggestProps) {
   const [prompt, setPrompt] = useState('');
   const [suggestions, setSuggestions] = useState<string[]>([]);
@@ -51,6 +53,14 @@ export default function AiMealSuggest({
       setIsLoading(false);
     }
   };
+
+  const handleAddSuggestion = (suggestion: string) => {
+    onAddToPlan(suggestion);
+    toast({
+      title: 'Added to plan',
+      description: `Added "${suggestion}" to the next available slot.`,
+    })
+  }
 
   return (
     <Sheet open={isOpen} onOpenChange={onClose}>
@@ -89,9 +99,14 @@ export default function AiMealSuggest({
             {suggestions.length > 0 && (
               <div className="space-y-2">
                 <h4 className="font-semibold">Here are some ideas:</h4>
-                <ul className="list-disc list-inside space-y-2 rounded-md border bg-card/50 p-4">
+                <ul className="space-y-2 rounded-md border bg-card/50 p-4">
                   {suggestions.map((suggestion, index) => (
-                    <li key={index}>{suggestion}</li>
+                    <li key={index} className="flex items-center justify-between">
+                      <span>{suggestion}</span>
+                      <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => handleAddSuggestion(suggestion)}>
+                        <PlusSquare className="h-4 w-4" />
+                      </Button>
+                    </li>
                   ))}
                 </ul>
               </div>

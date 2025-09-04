@@ -22,6 +22,7 @@ export interface WeeklyPlan {
 }
 
 export interface DragItem {
-  day: keyof WeeklyPlan;
-  mealType: MealType;
+  day: keyof WeeklyPlan | 'dish-menu';
+  mealType: MealType | string; // string for dishId from dish-menu
+  mealId?: string;
 }

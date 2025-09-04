@@ -16,7 +16,7 @@ interface MealCardProps {
   mealType: MealType;
   meal: Meal | null;
   onCardClick: (day: keyof WeeklyPlan, mealType: MealType, meal: Meal | null) => void;
-  onSwap: (source: DragItem, target: DragItem) => void;
+  onDrop: (source: DragItem, target: DragItem) => void;
 }
 
 const mealTypeDetails = {
@@ -30,13 +30,13 @@ export default function MealCard({
   mealType,
   meal,
   onCardClick,
-  onSwap,
+  onDrop,
 }: MealCardProps) {
   const [isOver, setIsOver] = useState(false);
   const { icon: Icon, title } = mealTypeDetails[mealType];
 
   const handleDragStart = (e: React.DragEvent<HTMLDivElement>) => {
-    e.dataTransfer.setData('application/json', JSON.stringify({ day, mealType }));
+    e.dataTransfer.setData('application/json', JSON.stringify({ day, mealType, mealId: meal?.id }));
     e.currentTarget.style.opacity = '0.4';
   };
 
@@ -50,8 +50,8 @@ export default function MealCard({
     const source = JSON.parse(
       e.dataTransfer.getData('application/json')
     ) as DragItem;
-    const target = { day, mealType };
-    onSwap(source, target);
+    const target = { day, mealType, mealId: meal?.id };
+    onDrop(source, target);
   };
 
   const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {

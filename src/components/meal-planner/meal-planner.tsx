@@ -6,7 +6,7 @@ import MealCard from './meal-card';
 interface MealPlannerProps {
   plan: WeeklyPlan;
   onCardClick: (day: keyof WeeklyPlan, mealType: MealType, meal: Meal | null) => void;
-  onSwap: (source: DragItem, target: DragItem) => void;
+  onDrop: (source: DragItem, target: DragItem) => void;
 }
 
 const daysOfWeek: (keyof WeeklyPlan)[] = [
@@ -22,7 +22,7 @@ const daysOfWeek: (keyof WeeklyPlan)[] = [
 export default function MealPlanner({
   plan,
   onCardClick,
-  onSwap,
+  onDrop,
 }: MealPlannerProps) {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-7 gap-4 lg:gap-6">
@@ -37,21 +37,21 @@ export default function MealPlanner({
               mealType="breakfast"
               meal={plan[day].breakfast}
               onCardClick={onCardClick}
-              onSwap={onSwap}
+              onDrop={onDrop}
             />
             <MealCard
               day={day}
               mealType="lunch"
               meal={plan[day].lunch}
               onCardClick={onCardClick}
-              onSwap={onSwap}
+              onDrop={onDrop}
             />
             <MealCard
               day={day}
               mealType="dinner"
               meal={plan[day].dinner}
               onCardClick={onCardClick}
-              onSwap={onSwap}
+              onDrop={onDrop}
             />
           </div>
         </div>
