@@ -15,9 +15,9 @@ export interface Meal {
 }
 
 export interface DayMeals {
-  breakfast: Meal | null;
-  lunch: Meal | null;
-  dinner: Meal | null;
+  breakfast: Meal[];
+  lunch: Meal[];
+  dinner: Meal[];
 }
 
 export interface WeeklyPlan {

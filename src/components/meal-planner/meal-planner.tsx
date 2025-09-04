@@ -37,7 +37,7 @@ export default function MealPlanner({
             <MealCard
               day={day}
               mealType="breakfast"
-              meal={plan[day].breakfast}
+              meals={plan[day].breakfast}
               onCardClick={onCardClick}
               onDrop={onDrop}
               onEditRecipe={onEditRecipe}
@@ -45,7 +45,7 @@ export default function MealPlanner({
             <MealCard
               day={day}
               mealType="lunch"
-              meal={plan[day].lunch}
+              meals={plan[day].lunch}
               onCardClick={onCardClick}
               onDrop={onDrop}
               onEditRecipe={onEditRecipe}
@@ -53,7 +53,7 @@ export default function MealPlanner({
             <MealCard
               day={day}
               mealType="dinner"
-              meal={plan[day].dinner}
+              meals={plan[day].dinner}
               onCardClick={onCardClick}
               onDrop={onDrop}
               onEditRecipe={onEditRecipe}
