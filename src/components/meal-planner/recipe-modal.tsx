@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { Meal, Ingredient, Product } from '@/lib/types';
 import { Trash2, PlusCircle } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { cn, generateId } from '@/lib/utils';
@@ -152,6 +152,8 @@ export default function RecipeModal({
     }
   };
 
+  const uniqueDishCategories = useMemo(() => Array.from(new Set([...dishCategories, 'Uncategorized'])).sort(), [dishCategories]);
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[625px]">
@@ -189,7 +191,7 @@ export default function RecipeModal({
                 onChange={(e) => setCategory(e.target.value)}
                 className="col-span-3 w-full border border-input rounded-md px-2 py-2 text-sm bg-background"
                 >
-                {[...dishCategories, 'Uncategorized'].filter((v, i, a) => a.indexOf(v) === i).sort().map(cat => <option key={cat} value={cat}>{cat}</option>)}
+                {uniqueDishCategories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
               </select>
             </div>
             

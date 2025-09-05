@@ -209,6 +209,8 @@ export default function MealModal({
     ? mealType.charAt(0).toUpperCase() + mealType.slice(1)
     : '';
 
+  const uniqueDishCategories = useMemo(() => Array.from(new Set([...dishCategories, 'Uncategorized'])).sort(), [dishCategories]);
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-2xl">
@@ -257,7 +259,7 @@ export default function MealModal({
                                 <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
                                 <SelectContent>
                                     <SelectItem value="all">All Categories</SelectItem>
-                                    {[...dishCategories, 'Uncategorized'].sort().map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                                    {uniqueDishCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                         </div>

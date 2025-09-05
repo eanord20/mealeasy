@@ -43,10 +43,11 @@ interface DishMenuProps {
   
   export default function DishMenu({ dishes, onNewRecipe, onEditRecipe, dishCategories }: DishMenuProps) {
     const categorizedDishes = useMemo(() => {
-        const categories = [...dishCategories, 'Uncategorized'].reduce((acc, cat) => ({...acc, [cat]: []}), {} as Record<string, Meal[]>);
+        const uniqueCategories = Array.from(new Set([...dishCategories, 'Uncategorized']));
+        const categories = uniqueCategories.reduce((acc, cat) => ({...acc, [cat]: []}), {} as Record<string, Meal[]>);
       
         return dishes.reduce((acc, dish) => {
-          const category = dish.category && dishCategories.includes(dish.category) ? dish.category : 'Uncategorized';
+          const category = dish.category && uniqueCategories.includes(dish.category) ? dish.category : 'Uncategorized';
           if (!acc[category]) {
             acc[category] = [];
           }
