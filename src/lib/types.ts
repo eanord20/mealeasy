@@ -1,5 +1,5 @@
 
-export type MealType = 'breakfast' | 'lunch' | 'dinner' | string;
+export type MealType = 'breakfast' | 'lunch' | 'dinner';
 
 export const measurementUnits = [
   'g', 'kg', 'ml', 'l', 'tsp', 'tbsp', 'cup', 'oz', 'lb', 'pcs',
@@ -53,6 +53,6 @@ export interface WeeklyPlan {
 
 export interface DragItem {
   day: keyof WeeklyPlan | 'dish-menu';
-  mealType?: MealType | string;
+  mealType?: MealType;
   mealId: string;
 }

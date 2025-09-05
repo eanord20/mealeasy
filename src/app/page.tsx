@@ -41,9 +41,9 @@ const days: (keyof WeeklyPlan)[] = [
 const initialMealTypes: MealType[] = ['breakfast', 'lunch', 'dinner'];
 
 
-const getInitialWeeklyPlan = (mealTypes: MealType[]): WeeklyPlan => {
+const getInitialWeeklyPlan = (): WeeklyPlan => {
   return days.reduce((acc, day) => {
-    acc[day] = mealTypes.reduce((dayAcc, mealType) => {
+    acc[day] = initialMealTypes.reduce((dayAcc, mealType) => {
       dayAcc[mealType] = { meals: [], products: [] };
       return dayAcc;
     }, {} as DayMeals);
@@ -61,9 +61,8 @@ export default function Home() {
   const [products, setProducts] = useState<Product[]>([]);
   const [dishCategories, setDishCategories] = useState<string[]>(initialDishCategories);
   const [productCategories, setProductCategories] = useState<string[]>([...initialProductCategories]);
-  const [mealTypes, setMealTypes] = useState<MealType[]>(initialMealTypes);
   
-  const initialWeeklyPlan = useMemo(() => getInitialWeeklyPlan(mealTypes), [mealTypes]);
+  const initialWeeklyPlan = useMemo(() => getInitialWeeklyPlan(), []);
   
   const [mealModalState, setMealModalState] = useState<{
     isOpen: boolean;
@@ -102,7 +101,6 @@ export default function Home() {
   //     setProducts(data.products || []);
   //     setDishCategories(data.dishCategories || initialDishCategories);
   //     setProductCategories(data.productCategories || [...initialProductCategories]);
-  //     setMealTypes(data.mealTypes || initialMealTypes);
   //   } else {
   //      // Initialize with default empty plan if no data in firestore
   //     setWeeklyPlans(Array(4).fill(0).map(() => structuredClone(initialWeeklyPlan)));
@@ -118,14 +116,13 @@ export default function Home() {
   //     products,
   //     dishCategories,
   //     productCategories,
-  //     mealTypes,
   //   };
   //   try {
   //     await setDoc(doc(db, 'users', user.uid), dataToSave, { merge: true });
   //   } catch (error) {
   //     console.error("Error saving data to Firestore: ", error);
   //   }
-  // }, [user, weeklyPlans, dishes, products, dishCategories, productCategories, mealTypes]);
+  // }, [user, weeklyPlans, dishes, products, dishCategories, productCategories]);
 
   // useEffect(() => {
   //   if (user && !loading) {
@@ -137,7 +134,6 @@ export default function Home() {
   //     setProducts([]);
   //     setDishCategories(initialDishCategories);
   //     setProductCategories([...initialProductCategories]);
-  //     setMealTypes(initialMealTypes);
   //   }
   // }, [user, loading, loadDataFromFirestore, initialWeeklyPlan]);
   
@@ -146,7 +142,7 @@ export default function Home() {
   //   if (user) {
   //     saveDataToFirestore();
   //   }
-  // }, [weeklyPlans, dishes, products, dishCategories, productCategories, mealTypes, user, saveDataToFirestore]);
+  // }, [weeklyPlans, dishes, products, dishCategories, productCategories, user, saveDataToFirestore]);
 
 
   useEffect(() => {
@@ -244,7 +240,7 @@ export default function Home() {
       const newWeeklyPlans = weeklyPlans.map(plan => {
         const newPlan = structuredClone(plan);
         for (const day of days) {
-          for (const mealType of mealTypes) {
+          for (const mealType of initialMealTypes) {
             const meals = newPlan[day][mealType]?.meals;
             const mealIndex = meals?.findIndex(m => m.id === mealId);
             if (mealIndex > -1) {
@@ -321,7 +317,7 @@ export default function Home() {
 
     // If source is from plan, remove it
     if (source.day !== 'dish-menu' && source.mealType) {
-        const sourceMealSlot = newPlan[source.day as keyof WeeklyPlan][source.mealType];
+        const sourceMealSlot = newPlan[source.day as keyof WeeklyPlan][source.mealType as MealType];
         const sourceIndex = sourceMealSlot.meals.findIndex(m => m.id === source.mealId);
         if (sourceIndex > -1) {
             sourceMealSlot.meals.splice(sourceIndex, 1);
@@ -341,7 +337,7 @@ export default function Home() {
       setDishes(prev => [...prev, mealToAdd]);
     }
     for (const day of days) {
-      for (const mealType of mealTypes) {
+      for (const mealType of initialMealTypes) {
         if (weeklyPlan[day][mealType].meals.length === 0) {
           const newPlan = structuredClone(weeklyPlan);
           newPlan[day][mealType].meals.push(mealToAdd);
@@ -382,23 +378,6 @@ export default function Home() {
     }
   }
 
-  const handleUpdateMealTypes = (newMealTypes: MealType[]) => {
-    setMealTypes(newMealTypes);
-    const newWeeklyPlans = weeklyPlans.map(plan => {
-      const newPlan = getInitialWeeklyPlan(newMealTypes);
-      for (const day of days) {
-        for (const mealType of newMealTypes) {
-          if (plan[day] && plan[day][mealType]) {
-            newPlan[day][mealType] = plan[day][mealType];
-          }
-        }
-      }
-      return newPlan;
-    });
-    setWeeklyPlans(newWeeklyPlans);
-  }
-
-
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="flex flex-col min-h-screen bg-background">
@@ -422,8 +401,6 @@ export default function Home() {
                     onEditRecipe={handleOpenRecipeModal}
                     onDeleteMeal={handleDeleteMeal}
                     onDeleteProduct={handleDeleteProductFromPlan}
-                    mealTypes={mealTypes}
-                    onUpdateMealTypes={handleUpdateMealTypes}
                   />
                 </div>
               </TabsContent>
@@ -499,7 +476,7 @@ export default function Home() {
           isOpen={shoppingListModalOpen}
           onClose={() => setShoppingListModalOpen(false)}
           weeklyPlan={weeklyPlan}
-          mealTypes={mealTypes}
+          mealTypes={initialMealTypes}
         />
         <DishMenuModal
             isOpen={dishMenuModalOpen}
