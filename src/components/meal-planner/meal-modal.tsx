@@ -203,6 +203,7 @@ export default function MealModal({
   const handleSaveNewProduct = (newProductData: Omit<Product, 'id'>) => {
     const newProduct = onNewProduct({ ...newProductData, id: generateId() });
     setSelectedProductId(newProduct.id);
+    setUnit(newProduct.unit);
     setShowNewProductForm(false);
   }
 
@@ -210,7 +211,7 @@ export default function MealModal({
     ? mealType.charAt(0).toUpperCase() + mealType.slice(1)
     : '';
 
-  const uniqueDishCategories = useMemo(() => Array.from(new Set([...dishCategories, 'Uncategorized'])).sort(), [dishCategories]);
+  const uniqueDishCategories = useMemo(() => Array.from(new Set(dishCategories)).sort(), [dishCategories]);
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
