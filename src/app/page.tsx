@@ -254,7 +254,10 @@ export default function Home() {
       });
       setWeeklyPlans(newWeeklyPlans);
     }
+    
+    // Only close recipe modal, not meal modal if it is open
     handleCloseRecipeModal();
+
     return newRecipe;
   };
 
@@ -356,9 +359,17 @@ export default function Home() {
         const planToUpdate = structuredClone(newWeeklyPlans[activeWeek]);
         const mealSlot = planToUpdate[mealModalState.day][mealModalState.mealType];
         mealSlot.meals.push(savedRecipe);
+
+        // Update the meal slot in the state for the still-open meal modal
+        const newMealSlot = {
+            ...mealModalState.mealSlot,
+            meals: mealSlot.meals,
+            products: mealSlot.products
+        } as MealSlot;
+        setMealModalState(prev => ({...prev, mealSlot: newMealSlot}));
+        
         newWeeklyPlans[activeWeek] = planToUpdate;
         setWeeklyPlans(newWeeklyPlans);
-        handleCloseMealModal();
     }
   }
 
