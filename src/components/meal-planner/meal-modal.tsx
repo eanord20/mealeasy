@@ -14,21 +14,23 @@ import type { Meal, MealType, WeeklyPlan } from '@/lib/types';
 import { useMemo, useState, useEffect } from 'react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import { ChevronsUpDown, Check, PlusCircle } from 'lucide-react';
+import { ChevronsUpDown, Check, PlusCircle, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ScrollArea } from '../ui/scroll-area';
 
 
 interface MealModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (mealId: string) => void;
+  onSave: (meals: Meal[]) => void;
   day: keyof WeeklyPlan | null;
   mealType: MealType | null;
   dishes: Meal[];
   dishCategories: string[];
   onNewRecipe: () => void;
+  mealsInSlot: Meal[];
 }
 
 export default function MealModal({
@@ -40,18 +42,19 @@ export default function MealModal({
   dishes,
   dishCategories,
   onNewRecipe,
+  mealsInSlot,
 }: MealModalProps) {
-  const [selectedDishId, setSelectedDishId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [currentMeals, setCurrentMeals] = useState<Meal[]>([]);
 
 
   useEffect(() => {
     if(isOpen) {
-      setSelectedDishId(null);
       setSelectedCategory('all');
+      setCurrentMeals(mealsInSlot);
     }
-  }, [isOpen]);
+  }, [isOpen, mealsInSlot]);
 
   const categorizedDishes = useMemo(() => {
     const categories = [...dishCategories, 'Uncategorized'].reduce((acc, cat) => ({...acc, [cat]: []}), {} as Record<string, Meal[]>);
@@ -77,32 +80,66 @@ export default function MealModal({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (selectedDishId) {
-      onSave(selectedDishId);
-    }
+    onSave(currentMeals);
   };
+
+  const handleAddDish = (dishId: string) => {
+    const dishToAdd = dishes.find(d => d.id === dishId);
+    if (dishToAdd) {
+        setCurrentMeals(prev => [...prev, dishToAdd]);
+    }
+  }
+
+  const handleRemoveDish = (mealId: string) => {
+    setCurrentMeals(prev => {
+        const index = prev.findIndex(m => m.id === mealId);
+        if (index > -1) {
+          const newMeals = [...prev];
+          newMeals.splice(index, 1);
+          return newMeals;
+        }
+        return prev;
+      });
+  }
 
   const mealTypeTitle = mealType
     ? mealType.charAt(0).toUpperCase() + mealType.slice(1)
     : '';
 
-  const selectedDishName = dishes.find(d => d.id === selectedDishId)?.name;
-
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[525px]">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Add Meal</DialogTitle>
+            <DialogTitle>Edit Meals</DialogTitle>
             <DialogDescription>
-              Add a meal for{' '}
+              Manage the meals for{' '}
               <span className="font-semibold text-primary-foreground">
                 {day}'s {mealTypeTitle}
               </span>
-              . Select a dish from your menu.
+              .
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
+            
+            <div className='space-y-2'>
+                <Label>Current Meals</Label>
+                <ScrollArea className="h-32 border rounded-md p-2 bg-muted/50">
+                    {currentMeals.length > 0 ? (
+                        currentMeals.map((meal, index) => (
+                            <div key={`${meal.id}-${index}`} className="flex items-center justify-between p-1 rounded-md hover:bg-accent/50 group">
+                                <span>{meal.name}</span>
+                                <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => handleRemoveDish(meal.id)}>
+                                    <Trash2 className="h-4 w-4" />
+                                </Button>
+                            </div>
+                        ))
+                    ) : (
+                        <p className="text-sm text-muted-foreground text-center py-4">No meals added yet.</p>
+                    )}
+                </ScrollArea>
+            </div>
+
              <div className="grid grid-cols-4 items-center gap-4">
                 <Label htmlFor="category" className="text-right">
                     Category
@@ -123,7 +160,7 @@ export default function MealModal({
              </div>
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="name" className="text-right">
-                Dish
+                Add Dish
               </Label>
               <div className="col-span-3">
               <Popover open={open} onOpenChange={setOpen}>
@@ -135,9 +172,7 @@ export default function MealModal({
                       className="w-full justify-between"
                       disabled={filteredDishes.length === 0}
                     >
-                      {selectedDishId
-                        ? selectedDishName
-                        : "Select dish..."}
+                      Select dish to add...
                       <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                     </Button>
                   </PopoverTrigger>
@@ -152,16 +187,11 @@ export default function MealModal({
                                     key={dish.id}
                                     value={dish.name}
                                     onSelect={() => {
-                                        setSelectedDishId(dish.id);
+                                        handleAddDish(dish.id);
                                         setOpen(false);
                                     }}
                                 >
-                                    <Check
-                                        className={cn(
-                                            "mr-2 h-4 w-4",
-                                            selectedDishId === dish.id ? "opacity-100" : "opacity-0"
-                                        )}
-                                    />
+                                    <PlusCircle className="mr-2 h-4 w-4" />
                                     {dish.name}
                                 </CommandItem>
                             ))}
@@ -181,7 +211,7 @@ export default function MealModal({
           </div>
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-            <Button type="submit" disabled={!selectedDishId}>Save changes</Button>
+            <Button type="submit">Save changes</Button>
           </DialogFooter>
         </form>
       </DialogContent>
