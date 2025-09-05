@@ -10,7 +10,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import type { Meal, MealSlot, MealType, WeeklyPlan, Product, measurementUnits } from '@/lib/types';
+import type { Meal, MealSlot, MealType, WeeklyPlan, Product } from '@/lib/types';
+import { measurementUnits } from '@/lib/types';
 import { useMemo, useState, useEffect } from 'react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
