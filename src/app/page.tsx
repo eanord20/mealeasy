@@ -17,7 +17,7 @@ import SettingsModal from '@/components/layout/settings-modal';
 import AboutModal from '@/components/layout/about-modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, BarChart2, Utensils, List, Share2, MoreVertical, User, Settings, Info } from 'lucide-react';
+import { ShoppingCart, BarChart2, Utensils, List, Share2, MoreVertical, User, Settings, Info, Apple } from 'lucide-react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { dishCategories as initialDishCategories, productCategories as initialProductCategories } from '@/lib/types';
@@ -420,7 +420,7 @@ export default function Home() {
               Dish Menu
             </Button>
             <Button variant="outline" onClick={() => setProductListModalOpen(true)}>
-              <List />
+              <Apple />
               Products
             </Button>
              <Button variant="outline" onClick={() => setShoppingListModalOpen(true)}>
