@@ -1,7 +1,7 @@
 
 'use client';
 
-import type { DragItem, Meal, MealType, WeeklyPlan, Product, DayMeals } from '@/lib/types';
+import type { DragItem, Meal, MealType, WeeklyPlan, Product, DayMeals, MealSlot } from '@/lib/types';
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { Header } from '@/components/layout/header';
 import AiMealSuggest from '@/components/meal-planner/ai-meal-suggest';
@@ -23,7 +23,6 @@ import { HTML5Backend } from 'react-dnd-html5-backend';
 import { dishCategories as initialDishCategories, productCategories as initialProductCategories } from '@/lib/types';
 import CategoryManagerModal from '@/components/meal-planner/category-manager-modal';
 import { generateId } from '@/lib/utils';
-import ProductModal from '@/components/meal-planner/product-modal';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 // To enable Firebase sync, uncomment the following lines and install react-firebase-hooks:
@@ -72,13 +71,8 @@ export default function Home() {
     isOpen: boolean;
     day: keyof WeeklyPlan | null;
     mealType: MealType | null;
-    meals: Meal[];
-  }>({ isOpen: false, day: null, mealType: null, meals: [] });
-  const [productModalState, setProductModalState] = useState<{
-    isOpen: boolean;
-    day: keyof WeeklyPlan | null;
-    mealType: MealType | null;
-  }>({ isOpen: false, day: null, mealType: null });
+    mealSlot: MealSlot | null;
+  }>({ isOpen: false, day: null, mealType: null, mealSlot: null });
 
   const [recipeModalState, setRecipeModalState] = useState<{
     isOpen: boolean;
@@ -196,6 +190,10 @@ export default function Home() {
     return Array.from(new Map(combined.map(p => [p.name.toLowerCase(), p])).values());
   }, [products, allIngredientsAsProducts]);
 
+  const userDefinedProducts = useMemo(() => {
+    return allProducts.filter(p => p.category !== 'from-recipe');
+  }, [allProducts]);
+
   const uniqueDishes: Meal[] = useMemo(() => {
     const allMeals = weeklyPlans.flat().flatMap(plan =>
       Object.values(plan)
@@ -215,15 +213,10 @@ export default function Home() {
   };
 
   const handleOpenMealModal = (day: keyof WeeklyPlan, mealType: MealType) => {
-    const meals = weeklyPlan[day][mealType].meals || [];
-    setMealModalState({ isOpen: true, day, mealType, meals });
+    const mealSlot = weeklyPlan[day][mealType] || { meals: [], products: [] };
+    setMealModalState({ isOpen: true, day, mealType, mealSlot });
   };
-  const handleCloseMealModal = () => setMealModalState({ isOpen: false, day: null, mealType: null, meals: [] });
-
-  const handleOpenProductModal = (day: keyof WeeklyPlan, mealType: MealType) => {
-    setProductModalState({ isOpen: true, day, mealType });
-  };
-  const handleCloseProductModal = () => setProductModalState({ isOpen: false, day: null, mealType: null });
+  const handleCloseMealModal = () => setMealModalState({ isOpen: false, day: null, mealType: null, mealSlot: null });
 
   const handleOpenRecipeModal = (meal?: Meal | null) => {
     setRecipeModalState({ isOpen: true, meal: meal || null });
@@ -265,30 +258,16 @@ export default function Home() {
     return newRecipe;
   };
 
-  const handleSaveMealsToPlan = (meals: Meal[]) => {
+  const handleSaveSlotToPlan = (updatedSlot: MealSlot) => {
     if (!mealModalState.day || !mealModalState.mealType) return;
     
     const newWeeklyPlans = [...weeklyPlans];
     const planToUpdate = structuredClone(newWeeklyPlans[activeWeek]);
-    planToUpdate[mealModalState.day][mealModalState.mealType].meals = meals;
+    planToUpdate[mealModalState.day][mealModalState.mealType] = updatedSlot;
     newWeeklyPlans[activeWeek] = planToUpdate;
     setWeeklyPlans(newWeeklyPlans);
     
     handleCloseMealModal();
-  };
-
-  const handleSaveProductToPlan = (product: Product, quantity: number, unit: string) => {
-    if (!productModalState.day || !productModalState.mealType) return;
-
-    const newWeeklyPlans = [...weeklyPlans];
-    const planToUpdate = structuredClone(newWeeklyPlans[activeWeek]);
-    const mealSlot = planToUpdate[productModalState.day][productModalState.mealType];
-    
-    mealSlot.products.push({ ...product, quantity, unit });
-    newWeeklyPlans[activeWeek] = planToUpdate;
-    setWeeklyPlans(newWeeklyPlans);
-
-    handleCloseProductModal();
   };
 
   const handleDeleteMeal = (day: keyof WeeklyPlan, mealType: MealType, mealId: string) => {
@@ -408,8 +387,7 @@ export default function Home() {
                 <div className="mt-6">
                   <MealPlanner
                     plan={plan}
-                    onAddMeal={handleOpenMealModal}
-                    onAddProduct={handleOpenProductModal}
+                    onOpenMealModal={handleOpenMealModal}
                     onDrop={handleDrop}
                     onEditRecipe={handleOpenRecipeModal}
                     onDeleteMeal={handleDeleteMeal}
@@ -462,28 +440,16 @@ export default function Home() {
         <MealModal
           isOpen={mealModalState.isOpen}
           onClose={handleCloseMealModal}
-          onSave={handleSaveMealsToPlan}
+          onSave={handleSaveSlotToPlan}
           day={mealModalState.day}
           mealType={mealModalState.mealType}
+          mealSlot={mealModalState.mealSlot}
           dishes={uniqueDishes}
           dishCategories={dishCategories}
-          onNewRecipe={() => {
-            handleOpenRecipeModal(null);
-          }}
-          mealsInSlot={mealModalState.meals}
-        />
-        <ProductModal
-          isOpen={productModalState.isOpen}
-          onClose={handleCloseProductModal}
-          onSave={handleSaveProductToPlan}
-          day={productModalState.day}
-          mealType={productModalState.mealType}
-          products={allProducts.filter(p => p.category !== 'from-recipe')}
-          onNewProduct={(newProduct) => {
-            handleCloseProductModal();
-            return handleSaveProduct(newProduct);
-          }}
+          products={userDefinedProducts}
           productCategories={productCategories.filter(c => c !== 'from-recipe')}
+          onNewRecipe={() => handleOpenRecipeModal(null)}
+          onNewProduct={handleSaveProduct}
         />
         <RecipeModal
           isOpen={recipeModalState.isOpen}
@@ -520,7 +486,7 @@ export default function Home() {
         <ProductListModal
             isOpen={productListModalOpen}
             onClose={() => setProductListModalOpen(false)}
-            products={allProducts}
+            products={userDefinedProducts}
             onSave={handleSaveProduct}
             onDelete={handleDeleteProduct}
             productCategories={productCategories.filter(c => c !== 'from-recipe')}
@@ -556,5 +522,3 @@ export default function Home() {
     </DndProvider>
   );
 }
-
-    

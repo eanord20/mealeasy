@@ -7,8 +7,7 @@ import React from 'react';
 
 interface MealPlannerProps {
   plan: WeeklyPlan;
-  onAddMeal: (day: keyof WeeklyPlan, mealType: MealType) => void;
-  onAddProduct: (day: keyof WeeklyPlan, mealType: MealType) => void;
+  onOpenMealModal: (day: keyof WeeklyPlan, mealType: MealType) => void;
   onDrop: (source: DragItem, target: {day: keyof WeeklyPlan, mealType: MealType}) => void;
   onEditRecipe: (meal: Meal) => void;
   onDeleteMeal: (day: keyof WeeklyPlan, mealType: MealType, mealId: string) => void;
@@ -29,8 +28,7 @@ const mealTypes: MealType[] = ['breakfast', 'lunch', 'dinner'];
 
 export default function MealPlanner({
   plan,
-  onAddMeal,
-  onAddProduct,
+  onOpenMealModal,
   onDrop,
   onEditRecipe,
   onDeleteMeal,
@@ -45,7 +43,7 @@ export default function MealPlanner({
         </div>
       ))}
       {daysOfWeek.map(day => (
-        <>
+        <React.Fragment key={day}>
           <div className="text-left font-bold text-lg text-primary-foreground/80 font-headline pt-2 sticky top-24 bg-background h-full z-10">
             <h2 className="sticky top-24 pt-2">{day}</h2>
           </div>
@@ -55,15 +53,14 @@ export default function MealPlanner({
               day={day}
               mealType={mealType}
               mealSlot={plan[day]?.[mealType] || {meals: [], products: []}}
-              onAddMeal={onAddMeal}
-              onAddProduct={onAddProduct}
+              onOpenMealModal={onOpenMealModal}
               onDrop={onDrop}
               onEditRecipe={onEditRecipe}
               onDeleteMeal={onDeleteMeal}
               onDeleteProduct={onDeleteProduct}
             />
           ))}
-        </>
+        </React.Fragment>
       ))}
     </div>
   );

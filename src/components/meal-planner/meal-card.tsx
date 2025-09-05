@@ -9,7 +9,7 @@ import {
 } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { DragItem, Meal, MealType, WeeklyPlan, Product, MealSlot } from '@/lib/types';
-import { Plus, BookOpen, Trash2, Apple, Utensils } from 'lucide-react';
+import { Plus, BookOpen, Trash2, Apple, Utensils, Pencil } from 'lucide-react';
 import { useDrop, useDrag } from 'react-dnd';
 import { Button } from '../ui/button';
 import React from 'react';
@@ -80,8 +80,7 @@ interface MealCardProps {
   day: keyof WeeklyPlan;
   mealType: MealType;
   mealSlot: MealSlot;
-  onAddMeal: (day: keyof WeeklyPlan, mealType: MealType) => void;
-  onAddProduct: (day: keyof WeeklyPlan, mealType: MealType) => void;
+  onOpenMealModal: (day: keyof WeeklyPlan, mealType: MealType) => void;
   onDrop: (source: DragItem, target: { day: keyof WeeklyPlan, mealType: MealType }) => void;
   onEditRecipe: (meal: Meal) => void;
   onDeleteMeal: (day: keyof WeeklyPlan, mealType: MealType, mealId: string) => void;
@@ -93,8 +92,7 @@ export default function MealCard({
   day,
   mealType,
   mealSlot,
-  onAddMeal,
-  onAddProduct,
+  onOpenMealModal,
   onDrop,
   onEditRecipe,
   onDeleteMeal,
@@ -122,7 +120,7 @@ export default function MealCard({
         className={cn('flex-grow flex flex-col items-center justify-start p-2 min-h-[100px] gap-1')}
       >
         {hasItems ? (
-          <div className="w-full space-y-0.5">
+          <div className="w-full space-y-0.5 flex-grow">
             {mealSlot.meals.map(meal => (
                 <MealItem
                     key={meal.id}
@@ -142,26 +140,18 @@ export default function MealCard({
             ))}
           </div>
         ) : (
-          <div className="flex-grow flex flex-row items-center justify-center text-muted-foreground gap-2">
-             <Button variant="ghost" className="flex flex-col h-auto p-2" onClick={() => onAddMeal(day, mealType)}>
-                <Utensils className="h-5 w-5" />
-                <p className="text-xs mt-1">Add Meal</p>
-            </Button>
-            <Button variant="ghost" className="flex flex-col h-auto p-2" onClick={() => onAddProduct(day, mealType)}>
-                <Apple className="h-5 w-5" />
-                <p className="text-xs mt-1">Add Product</p>
+          <div className="flex-grow flex items-center justify-center text-muted-foreground">
+             <Button variant="ghost" className="flex flex-col h-auto p-2" onClick={() => onOpenMealModal(day, mealType)}>
+                <Plus className="h-5 w-5" />
+                <p className="text-xs mt-1">Add Item</p>
             </Button>
           </div>
         )}
         {hasItems && (
-             <div className='flex items-center justify-center mt-auto w-full'>
-                <Button variant="ghost" size="sm" className="flex-1 rounded-t-none" onClick={() => onAddMeal(day, mealType)}>
-                    <Utensils className="h-4 w-4 mr-1" />
-                    Meal
-                </Button>
-                 <Button variant="ghost" size="sm" className="flex-1 rounded-t-none" onClick={() => onAddProduct(day, mealType)}>
-                    <Apple className="h-4 w-4 mr-1" />
-                    Product
+             <div className='flex items-center justify-center mt-auto w-full border-t pt-1'>
+                <Button variant="ghost" size="sm" className="flex-1 rounded-t-none" onClick={() => onOpenMealModal(day, mealType)}>
+                    <Pencil className="h-4 w-4 mr-1" />
+                    Edit
                 </Button>
              </div>
         )}
