@@ -24,14 +24,16 @@ interface SettingsModalProps {
 
 export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     const [language, setLanguage] = useState('en');
-    const { theme, setTheme, resolvedTheme } = useTheme();
+    const { theme, setTheme } = useTheme();
     const [colorScheme, setColorScheme] = useState('theme-default');
     const [notifications, setNotifications] = useState(true);
     const { toast } = useToast();
 
     useEffect(() => {
-        const currentTheme = Array.from(document.body.classList).find(c => c.startsWith('theme-'));
-        setColorScheme(currentTheme || 'theme-default');
+        if (isOpen) {
+            const currentTheme = Array.from(document.body.classList).find(c => c.startsWith('theme-'));
+            setColorScheme(currentTheme || 'theme-default');
+        }
     }, [isOpen]);
 
     const handleSave = () => {
