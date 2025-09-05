@@ -392,12 +392,20 @@ export default function Home() {
         <Header onOpenAiSuggest={() => setIsAiSheetOpen(true)} />
         <main className="flex-grow p-4 md:p-6 lg:p-8">
           <Tabs value={activeWeek.toString()} onValueChange={(val) => setActiveWeek(parseInt(val, 10))} className="w-full">
-            <TabsList className="grid w-full grid-cols-4 md:w-1/2 lg:w-1/3 mx-auto">
-              <TabsTrigger value="0">Week 1</TabsTrigger>
-              <TabsTrigger value="1">Week 2</TabsTrigger>
-              <TabsTrigger value="2">Week 3</TabsTrigger>
-              <TabsTrigger value="3">Week 4</TabsTrigger>
-            </TabsList>
+            <div className="flex justify-center items-center relative">
+                <TabsList className="grid w-full grid-cols-4 md:w-1/2 lg:w-1/3">
+                    <TabsTrigger value="0">Week 1</TabsTrigger>
+                    <TabsTrigger value="1">Week 2</TabsTrigger>
+                    <TabsTrigger value="2">Week 3</TabsTrigger>
+                    <TabsTrigger value="3">Week 4</TabsTrigger>
+                </TabsList>
+                <div className="absolute right-0">
+                    <Button variant="outline" disabled>
+                        <Share2 />
+                        Share
+                    </Button>
+                </div>
+            </div>
             {weeklyPlans.map((plan, index) => (
               <TabsContent key={index} value={index.toString()}>
                 <div className="mt-6">
@@ -426,10 +434,6 @@ export default function Home() {
              <Button variant="outline" onClick={() => setShoppingListModalOpen(true)}>
               <ShoppingCart />
               Shopping List
-            </Button>
-            <Button variant="outline" disabled>
-              <Share2 />
-              Share
             </Button>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -554,3 +558,5 @@ export default function Home() {
     </DndProvider>
   );
 }
+
+    
