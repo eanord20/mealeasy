@@ -3,6 +3,7 @@
 
 import type { DragItem, Meal, MealType, WeeklyPlan } from '@/lib/types';
 import MealCard from './meal-card';
+import React from 'react';
 
 interface MealPlannerProps {
   plan: WeeklyPlan;
