@@ -118,9 +118,6 @@ export default function MealCard({
         isOver && 'border-primary border-dashed ring-2 ring-primary'
       )}
     >
-      <CardHeader className="p-2 border-b">
-        <CardTitle className="text-base capitalize">{mealType}</CardTitle>
-      </CardHeader>
       <CardContent
         className={cn('flex-grow flex flex-col items-center justify-start p-2 min-h-[100px] gap-1')}
       >
