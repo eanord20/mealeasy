@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -15,6 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
+import { useTheme } from 'next-themes';
 
 interface SettingsModalProps {
   isOpen: boolean;
@@ -23,12 +24,26 @@ interface SettingsModalProps {
 
 export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     const [language, setLanguage] = useState('en');
-    const [theme, setTheme] = useState('system');
+    const { theme, setTheme, resolvedTheme } = useTheme();
+    const [colorScheme, setColorScheme] = useState('theme-default');
     const [notifications, setNotifications] = useState(true);
     const { toast } = useToast();
 
+    useEffect(() => {
+        const currentTheme = Array.from(document.body.classList).find(c => c.startsWith('theme-'));
+        setColorScheme(currentTheme || 'theme-default');
+    }, [isOpen]);
+
     const handleSave = () => {
-        // Logic to save settings
+        // Apply theme
+        document.body.classList.forEach(c => {
+            if (c.startsWith('theme-')) {
+                document.body.classList.remove(c);
+            }
+        });
+        document.body.classList.add(colorScheme);
+        localStorage.setItem('color-scheme', colorScheme);
+
         toast({ title: 'Settings Saved', description: 'Your preferences have been updated.' });
         onClose();
     }
@@ -61,7 +76,7 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             </div>
           </div>
           <div className="grid grid-cols-3 items-center gap-4">
-            <Label htmlFor="theme">
+            <Label htmlFor="theme-mode">
               Theme
             </Label>
             <div className='col-span-2'>
@@ -73,6 +88,26 @@ export default function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                         <SelectItem value="light">Light</SelectItem>
                         <SelectItem value="dark">Dark</SelectItem>
                         <SelectItem value="system">System</SelectItem>
+                    </SelectContent>
+                </Select>
+            </div>
+          </div>
+          <div className="grid grid-cols-3 items-center gap-4">
+            <Label htmlFor="color-scheme">
+              Color Scheme
+            </Label>
+            <div className='col-span-2'>
+                <Select value={colorScheme} onValueChange={setColorScheme}>
+                    <SelectTrigger>
+                        <SelectValue placeholder="Select color scheme" />
+                    </SelectTrigger>
+                    <SelectContent>
+                        <SelectItem value="theme-default">Default</SelectItem>
+                        <SelectItem value="theme-ocean">Ocean</SelectItem>
+                        <SelectItem value="theme-forest">Forest</SelectItem>
+                        <SelectItem value="theme-sunset">Sunset</SelectItem>
+                        <SelectItem value="theme-mint">Mint</SelectItem>
+                        <SelectItem value="theme-rose">Rose</SelectItem>
                     </SelectContent>
                 </Select>
             </div>
