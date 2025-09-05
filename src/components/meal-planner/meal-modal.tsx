@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import type { Meal, MealSlot, MealType, WeeklyPlan, Product } from '@/lib/types';
+import type { Meal, MealSlot, MealType, WeeklyPlan, Product, measurementUnits } from '@/lib/types';
 import { useMemo, useState, useEffect } from 'react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -22,6 +22,59 @@ import { ScrollArea } from '../ui/scroll-area';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '../ui/input';
 
+
+interface NewProductFormProps {
+    onSave: (product: Omit<Product, 'id'>) => void;
+    onCancel: () => void;
+    productCategories: string[];
+}
+
+function NewProductForm({ onSave, onCancel, productCategories }: NewProductFormProps) {
+    const [name, setName] = useState('');
+    const [category, setCategory] = useState(productCategories[0] || 'Other');
+    const [unit, setUnit] = useState('pcs');
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault();
+        if (name.trim()) {
+            onSave({ name: name.trim(), category, unit });
+        }
+    };
+
+    return (
+        <form onSubmit={handleSubmit} className="space-y-4 p-4 border rounded-md bg-muted/50 mt-2">
+             <h4 className="font-medium">Create New Product</h4>
+            <div className='grid grid-cols-2 gap-4'>
+                <div>
+                    <Label htmlFor="new-product-name">Name</Label>
+                    <Input id="new-product-name" value={name} onChange={e => setName(e.target.value)} required />
+                </div>
+                 <div>
+                    <Label htmlFor="new-product-unit">Unit</Label>
+                    <Select value={unit} onValueChange={setUnit}>
+                        <SelectTrigger><SelectValue/></SelectTrigger>
+                        <SelectContent>
+                            {(measurementUnits as unknown as string[]).map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
+                </div>
+            </div>
+            <div>
+                <Label htmlFor="new-product-category">Category</Label>
+                <Select value={category} onValueChange={setCategory}>
+                    <SelectTrigger><SelectValue/></SelectTrigger>
+                    <SelectContent>
+                        {productCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                    </SelectContent>
+                </Select>
+            </div>
+            <div className="flex justify-end gap-2">
+                <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
+                <Button type="submit">Save Product</Button>
+            </div>
+        </form>
+    )
+}
 
 interface MealModalProps {
   isOpen: boolean;
@@ -65,12 +118,15 @@ export default function MealModal({
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [quantity, setQuantity] = useState<number | string>(1);
   const [unit, setUnit] = useState('pcs');
+  const [showNewProductForm, setShowNewProductForm] = useState(false);
   
 
   useEffect(() => {
     if(isOpen && mealSlot) {
       setCurrentMeals(mealSlot.meals);
       setCurrentProducts(mealSlot.products);
+      setShowNewProductForm(false);
+      setSelectedProductId(null);
     }
   }, [isOpen, mealSlot]);
 
@@ -141,6 +197,12 @@ export default function MealModal({
         newProducts.splice(index, 1);
         return newProducts;
     });
+  }
+
+  const handleSaveNewProduct = (newProductData: Omit<Product, 'id'>) => {
+    const newProduct = onNewProduct({ ...newProductData, id: generateId() });
+    setSelectedProductId(newProduct.id);
+    setShowNewProductForm(false);
   }
 
   const mealTypeTitle = mealType
@@ -251,58 +313,67 @@ export default function MealModal({
                         </ScrollArea>
                     </div>
 
-                    <div className="space-y-2 p-4 border rounded-md">
-                        <h4 className="font-medium">Add New Product</h4>
-                        <div className="flex items-center gap-4">
-                            <Label htmlFor="product-category" className="w-20 text-right">Category</Label>
-                            <Select value={selectedProductCategory} onValueChange={setSelectedProductCategory}>
-                                <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Categories</SelectItem>
-                                    {productCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
+                    {!showNewProductForm && (
+                        <div className="space-y-2 p-4 border rounded-md">
+                            <h4 className="font-medium">Add New Product</h4>
+                            <div className="flex items-center gap-4">
+                                <Label htmlFor="product-category" className="w-20 text-right">Category</Label>
+                                <Select value={selectedProductCategory} onValueChange={setSelectedProductCategory}>
+                                    <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                                    <SelectContent>
+                                        <SelectItem value="all">All Categories</SelectItem>
+                                        {productCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <Label htmlFor="product" className="w-20 text-right">Product</Label>
+                                <Popover open={productPopoverOpen} onOpenChange={setProductPopoverOpen}>
+                                    <PopoverTrigger asChild>
+                                        <Button variant="outline" role="combobox" aria-expanded={productPopoverOpen} className="w-full justify-between" disabled={filteredProducts.length === 0}>
+                                            {selectedProduct ? selectedProduct.name : "Select product..."}
+                                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                        </Button>
+                                    </PopoverTrigger>
+                                    <PopoverContent className="w-[300px] p-0">
+                                        <Command>
+                                            <CommandInput placeholder="Search product..." />
+                                            <CommandList><CommandEmpty>No product found.</CommandEmpty>
+                                                <CommandGroup>
+                                                    {filteredProducts.map((product) => (
+                                                        <CommandItem key={product.id} value={product.name} onSelect={() => { setSelectedProductId(product.id); setProductPopoverOpen(false); }}>
+                                                            <Check className={cn("mr-2 h-4 w-4", selectedProductId === product.id ? "opacity-100" : "opacity-0")} />
+                                                            {product.name}
+                                                        </CommandItem>
+                                                    ))}
+                                                </CommandGroup>
+                                            </CommandList>
+                                        </Command>
+                                    </PopoverContent>
+                                </Popover>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <Label htmlFor="quantity" className='w-20 text-right'>Quantity</Label>
+                                <Input id="quantity" type="number" min="0" value={quantity} onChange={e => setQuantity(Math.max(0, Number(e.target.value)))} className='flex-1' />
+                                <Input id="unit" value={unit} onChange={e => setUnit(e.target.value)} className='w-24' />
+                            </div>
+                            <div className="flex justify-end gap-2">
+                                <Button type="button" variant="link" onClick={() => setShowNewProductForm(true)}>
+                                    <PlusCircle className="mr-2 h-4 w-4" /> New Product
+                                </Button>
+                                <Button type="button" onClick={handleAddProduct} disabled={!selectedProduct || !quantity}>
+                                    <PlusCircle className="mr-2 h-4 w-4" /> Add to List
+                                </Button>
+                            </div>
                         </div>
-                        <div className="flex items-center gap-4">
-                            <Label htmlFor="product" className="w-20 text-right">Product</Label>
-                            <Popover open={productPopoverOpen} onOpenChange={setProductPopoverOpen}>
-                                <PopoverTrigger asChild>
-                                    <Button variant="outline" role="combobox" aria-expanded={productPopoverOpen} className="w-full justify-between" disabled={filteredProducts.length === 0}>
-                                        {selectedProduct ? selectedProduct.name : "Select product..."}
-                                        <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-[300px] p-0">
-                                    <Command>
-                                        <CommandInput placeholder="Search product..." />
-                                        <CommandList><CommandEmpty>No product found.</CommandEmpty>
-                                            <CommandGroup>
-                                                {filteredProducts.map((product) => (
-                                                    <CommandItem key={product.id} value={product.name} onSelect={() => { setSelectedProductId(product.id); setProductPopoverOpen(false); }}>
-                                                        <Check className={cn("mr-2 h-4 w-4", selectedProductId === product.id ? "opacity-100" : "opacity-0")} />
-                                                        {product.name}
-                                                    </CommandItem>
-                                                ))}
-                                            </CommandGroup>
-                                        </CommandList>
-                                    </Command>
-                                </PopoverContent>
-                            </Popover>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <Label htmlFor="quantity" className='w-20 text-right'>Quantity</Label>
-                            <Input id="quantity" type="number" min="0" value={quantity} onChange={e => setQuantity(Math.max(0, Number(e.target.value)))} className='flex-1' />
-                            <Input id="unit" value={unit} onChange={e => setUnit(e.target.value)} className='w-24' />
-                        </div>
-                        <div className="flex justify-end gap-2">
-                             <Button type="button" variant="link" disabled>
-                                <PlusCircle className="mr-2 h-4 w-4" /> New Product
-                            </Button>
-                            <Button type="button" onClick={handleAddProduct} disabled={!selectedProduct || !quantity}>
-                                <PlusCircle className="mr-2 h-4 w-4" /> Add to List
-                            </Button>
-                        </div>
-                    </div>
+                    )}
+                     {showNewProductForm && (
+                        <NewProductForm 
+                            onSave={handleSaveNewProduct} 
+                            onCancel={() => setShowNewProductForm(false)}
+                            productCategories={productCategories}
+                        />
+                    )}
                 </div>
             </TabsContent>
           </Tabs>
