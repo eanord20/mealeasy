@@ -1,6 +1,7 @@
 
 import { Button } from '@/components/ui/button';
 import { Sparkles } from 'lucide-react';
+import UserNav from './user-nav';
 
 interface HeaderProps {
   onOpenAiSuggest: () => void;
@@ -18,6 +19,7 @@ export function Header({ onOpenAiSuggest }: HeaderProps) {
                 <Sparkles />
                 AI Suggestions
             </Button>
+            <UserNav />
         </div>
       </div>
     </header>

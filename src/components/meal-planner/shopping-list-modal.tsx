@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Ingredient, WeeklyPlan, DayMeals } from '@/lib/types';
+import { Ingredient, WeeklyPlan, DayMeals, MealType } from '@/lib/types';
 import { Download, Copy, PlusCircle, Trash2, Share2 } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -44,12 +44,14 @@ interface ShoppingListModalProps {
   isOpen: boolean;
   onClose: () => void;
   weeklyPlan: WeeklyPlan;
+  mealTypes: MealType[];
 }
 
 export default function ShoppingListModal({
   isOpen,
   onClose,
   weeklyPlan,
+  mealTypes,
 }: ShoppingListModalProps) {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
@@ -104,10 +106,13 @@ export default function ShoppingListModal({
     daysToInclude.forEach(dayName => {
         const dayPlan: DayMeals = weeklyPlan[dayName];
         if (dayPlan) {
-            Object.values(dayPlan).forEach(mealSlot => {
-                mealSlot.meals.forEach(processMeal);
-                mealSlot.products.forEach(processProduct);
-            });
+            mealTypes.forEach(mealType => {
+                const mealSlot = dayPlan[mealType];
+                if (mealSlot) {
+                    mealSlot.meals.forEach(processMeal);
+                    mealSlot.products.forEach(processProduct);
+                }
+            })
         }
     });
 
@@ -118,8 +123,9 @@ export default function ShoppingListModal({
   useEffect(() => {
     if(isOpen) {
         generateList();
+        setCheckedItems({});
     }
-  }, [isOpen, dateRange, weeklyPlan]);
+  }, [isOpen, dateRange, weeklyPlan, mealTypes]);
 
   const handleCheckedChange = (id: string) => {
     setCheckedItems(prev => ({ ...prev, [id]: !prev[id] }));
@@ -247,7 +253,6 @@ export default function ShoppingListModal({
                 />
               </PopoverContent>
             </Popover>
-            <Button onClick={generateList}>Generate List for Selected Dates</Button>
         </div>
 
 
