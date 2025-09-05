@@ -139,7 +139,7 @@ export default function MealCard({
             ))}
           </div>
         ) : (
-          <div className="flex-grow flex flex-col items-center justify-center text-muted-foreground gap-2">
+          <div className="flex-grow flex flex-row items-center justify-center text-muted-foreground gap-2">
              <Button variant="ghost" className="flex flex-col h-auto p-2" onClick={() => onAddMeal(day, mealType)}>
                 <Plus className="h-5 w-5" />
                 <p className="text-xs mt-1">Add Meal</p>
