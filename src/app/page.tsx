@@ -382,6 +382,7 @@ export default function Home() {
         mealSlot.meals.push(savedRecipe);
         newWeeklyPlans[activeWeek] = planToUpdate;
         setWeeklyPlans(newWeeklyPlans);
+        handleCloseMealModal();
     }
   }
 
@@ -466,7 +467,6 @@ export default function Home() {
           dishes={uniqueDishes}
           dishCategories={dishCategories}
           onNewRecipe={() => {
-            handleCloseMealModal();
             handleOpenRecipeModal(null);
           }}
         />
