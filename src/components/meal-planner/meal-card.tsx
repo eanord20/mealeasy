@@ -7,7 +7,7 @@ import {
 } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { DragItem, Meal, MealType, WeeklyPlan, Product, MealSlot } from '@/lib/types';
-import { Plus, BookOpen, Trash2, Apple } from 'lucide-react';
+import { Plus, BookOpen, Trash2, Apple, Utensils } from 'lucide-react';
 import { useDrop, useDrag } from 'react-dnd';
 import { Button } from '../ui/button';
 
@@ -141,7 +141,7 @@ export default function MealCard({
         ) : (
           <div className="flex-grow flex flex-row items-center justify-center text-muted-foreground gap-2">
              <Button variant="ghost" className="flex flex-col h-auto p-2" onClick={() => onAddMeal(day, mealType)}>
-                <Plus className="h-5 w-5" />
+                <Utensils className="h-5 w-5" />
                 <p className="text-xs mt-1">Add Meal</p>
             </Button>
             <Button variant="ghost" className="flex flex-col h-auto p-2" onClick={() => onAddProduct(day, mealType)}>
@@ -153,7 +153,7 @@ export default function MealCard({
         {hasItems && (
              <div className='flex items-center justify-center mt-auto w-full'>
                 <Button variant="ghost" size="sm" className="flex-1 rounded-t-none" onClick={() => onAddMeal(day, mealType)}>
-                    <Plus className="h-4 w-4 mr-1" />
+                    <Utensils className="h-4 w-4 mr-1" />
                     Meal
                 </Button>
                  <Button variant="ghost" size="sm" className="flex-1 rounded-t-none" onClick={() => onAddProduct(day, mealType)}>
