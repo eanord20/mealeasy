@@ -12,6 +12,9 @@ import RecipeModal from '@/components/meal-planner/recipe-modal';
 import ShoppingListModal from '@/components/meal-planner/shopping-list-modal';
 import ProductListModal from '@/components/meal-planner/product-list-modal';
 import StatisticsModal from '@/components/meal-planner/statistics-modal';
+import AccountModal from '@/components/layout/account-modal';
+import SettingsModal from '@/components/layout/settings-modal';
+import AboutModal from '@/components/layout/about-modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart, BarChart2, Utensils, List, Share2, MoreVertical, User, Settings, Info } from 'lucide-react';
@@ -86,6 +89,9 @@ export default function Home() {
   const [productListModalOpen, setProductListModalOpen] = useState(false);
   const [statisticsModalOpen, setStatisticsModalOpen] = useState(false);
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
+  const [accountModalOpen, setAccountModalOpen] = useState(false);
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const [aboutModalOpen, setAboutModalOpen] = useState(false);
 
   // Mock user for UI development
   const user = null;
@@ -431,7 +437,7 @@ export default function Home() {
                     </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                    <DropdownMenuItem disabled>
+                    <DropdownMenuItem onClick={() => setAccountModalOpen(true)}>
                         <User className="mr-2" />
                         Account
                     </DropdownMenuItem>
@@ -439,11 +445,11 @@ export default function Home() {
                         <BarChart2 className="mr-2" />
                         Statistics
                     </DropdownMenuItem>
-                    <DropdownMenuItem disabled>
+                    <DropdownMenuItem onClick={() => setSettingsModalOpen(true)}>
                         <Settings className="mr-2" />
                         Settings
                     </DropdownMenuItem>
-                    <DropdownMenuItem disabled>
+                    <DropdownMenuItem onClick={() => setAboutModalOpen(true)}>
                         <Info className="mr-2" />
                         About
                     </DropdownMenuItem>
@@ -531,6 +537,18 @@ export default function Home() {
             productCategories={productCategories.filter(c => c !== 'from-recipe')}
             onSaveDishCategories={setDishCategories}
             onSaveProductCategories={(cats) => setProductCategories([...cats, 'from-recipe'])}
+        />
+        <AccountModal 
+            isOpen={accountModalOpen}
+            onClose={() => setAccountModalOpen(false)}
+        />
+        <SettingsModal
+            isOpen={settingsModalOpen}
+            onClose={() => setSettingsModalOpen(false)}
+        />
+        <AboutModal
+            isOpen={aboutModalOpen}
+            onClose={() => setAboutModalOpen(false)}
         />
       </div>
     </DndProvider>
