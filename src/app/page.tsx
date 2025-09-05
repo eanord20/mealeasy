@@ -14,13 +14,14 @@ import ProductListModal from '@/components/meal-planner/product-list-modal';
 import StatisticsModal from '@/components/meal-planner/statistics-modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, BarChart2, Utensils, List, Share2 } from 'lucide-react';
+import { ShoppingCart, BarChart2, Utensils, List, Share2, MoreVertical, User, Settings, Info } from 'lucide-react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { dishCategories as initialDishCategories, productCategories as initialProductCategories } from '@/lib/types';
 import CategoryManagerModal from '@/components/meal-planner/category-manager-modal';
 import { generateId } from '@/lib/utils';
 import ProductModal from '@/components/meal-planner/product-modal';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 
 // To enable Firebase sync, uncomment the following lines and install react-firebase-hooks:
 // npm install react-firebase-hooks
@@ -415,18 +416,39 @@ export default function Home() {
               <List />
               Products
             </Button>
-            <Button variant="outline" disabled>
-              <Share2 />
-              Share
-            </Button>
-            <Button variant="outline" onClick={() => setStatisticsModalOpen(true)}>
-              <BarChart2 />
-              Statistics
-            </Button>
              <Button variant="outline" onClick={() => setShoppingListModalOpen(true)}>
               <ShoppingCart />
               Shopping List
             </Button>
+            <Button variant="outline" disabled>
+              <Share2 />
+              Share
+            </Button>
+            <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="icon">
+                        <MoreVertical />
+                    </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                    <DropdownMenuItem disabled>
+                        <User className="mr-2" />
+                        Account
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onClick={() => setStatisticsModalOpen(true)}>
+                        <BarChart2 className="mr-2" />
+                        Statistics
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled>
+                        <Settings className="mr-2" />
+                        Settings
+                    </DropdownMenuItem>
+                    <DropdownMenuItem disabled>
+                        <Info className="mr-2" />
+                        About
+                    </DropdownMenuItem>
+                </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </main>
         <MealModal
