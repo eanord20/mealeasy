@@ -36,17 +36,13 @@ export default function MealPlanner({
   onDeleteProduct,
 }: MealPlannerProps) {
   return (
-    <div className="grid grid-cols-[120px_repeat(3,1fr)] gap-1">
-      <div className="text-center font-bold text-lg text-primary-foreground/80 font-headline sticky top-16 bg-background py-2 z-20">Day</div>
-      {mealTypes.map(mealType => (
-        <div key={mealType} className="text-center font-bold text-lg text-primary-foreground/80 font-headline capitalize sticky top-16 bg-background py-2 z-20">
-          {mealType}
-        </div>
-      ))}
+    <div className="grid grid-cols-[120px_repeat(3,1fr)] gap-2">
+      <div className="text-center font-bold text-lg text-primary-foreground/80 font-headline sticky top-16 bg-background py-2 z-20"></div>
+       <div className="col-span-3"></div>
       {daysOfWeek.map(day => (
-        <>
-          <div className="text-left font-bold text-lg text-primary-foreground/80 font-headline pt-2 sticky top-32 bg-background h-full z-10">
-            <h2 className="sticky top-32 pt-2">{day}</h2>
+        <React.Fragment key={day}>
+          <div className="text-left font-bold text-lg text-primary-foreground/80 font-headline pt-2 sticky top-24 bg-background h-full z-10">
+            <h2 className="sticky top-24 pt-2">{day}</h2>
           </div>
           {mealTypes.map(mealType => (
             <MealCard
@@ -62,9 +58,8 @@ export default function MealPlanner({
               onDeleteProduct={onDeleteProduct}
             />
           ))}
-        </>
+        </React.Fragment>
       ))}
     </div>
   );
 }
-

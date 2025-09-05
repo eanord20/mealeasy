@@ -4,12 +4,15 @@
 import {
   Card,
   CardContent,
+  CardHeader,
+  CardTitle,
 } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 import type { DragItem, Meal, MealType, WeeklyPlan, Product, MealSlot } from '@/lib/types';
 import { Plus, BookOpen, Trash2, Apple, Utensils } from 'lucide-react';
 import { useDrop, useDrag } from 'react-dnd';
 import { Button } from '../ui/button';
+import React from 'react';
 
 interface MealItemProps {
   meal: Meal;
@@ -115,6 +118,9 @@ export default function MealCard({
         isOver && 'border-primary border-dashed ring-2 ring-primary'
       )}
     >
+      <CardHeader className="p-2 border-b">
+        <CardTitle className="text-base capitalize">{mealType}</CardTitle>
+      </CardHeader>
       <CardContent
         className={cn('flex-grow flex flex-col items-center justify-start p-2 min-h-[100px] gap-1')}
       >
@@ -166,5 +172,3 @@ export default function MealCard({
     </Card>
   );
 }
-
-    
