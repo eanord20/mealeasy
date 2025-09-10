@@ -278,7 +278,8 @@ export default function MealModal({
                           <PopoverContent className="w-[300px] p-0">
                               <Command>
                                   <CommandInput placeholder="Search dish..." />
-                                  <CommandList><CommandEmpty>No dish found.</CommandEmpty>
+                                  <CommandList>
+                                    <CommandEmpty>No dish found.</CommandEmpty>
                                       <CommandGroup>
                                           {filteredDishes.map((dish) => (
                                               <CommandItem key={dish.id} value={dish.name} onSelect={() => handleAddDish(dish.id)}>
@@ -371,3 +372,5 @@ export default function MealModal({
     </Dialog>
   );
 }
+
+    
