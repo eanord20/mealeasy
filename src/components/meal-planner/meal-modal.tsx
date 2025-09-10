@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -207,7 +208,9 @@ export default function MealModal({
 
   const mealTypeTitle = mealType
     ? mealType.charAt(0).toUpperCase() + mealType.slice(1)
-    : '';
+    : 'Menu';
+    
+  const dayTitle = day ? `${day}'s` : '';
 
   const uniqueDishCategories = useMemo(() => Array.from(new Set(dishCategories)).sort(), [dishCategories]);
 
@@ -216,17 +219,17 @@ export default function MealModal({
       <DialogContent className="sm:max-w-2xl">
         <form onSubmit={handleSubmit}>
           <DialogHeader>
-            <DialogTitle>Edit Slot</DialogTitle>
+            <DialogTitle>Edit {mealTypeTitle}</DialogTitle>
             <DialogDescription>
-              Manage meals and products for{' '}
+              Manage items for{' '}
               <span className="font-semibold text-primary-foreground">
-                {day}'s {mealTypeTitle}
+                {dayTitle} {mealTypeTitle}
               </span>
               .
             </DialogDescription>
           </DialogHeader>
 
-          <div className="space-y-4 py-4">
+          <div className="space-y-4 py-4 max-h-[60vh] overflow-y-auto pr-4">
               <div>
                   <Label>Current Items</Label>
                   <ScrollArea className="h-40 border rounded-md p-2 bg-muted/50">
@@ -293,7 +296,7 @@ export default function MealModal({
                       </Popover>
                   </div>
                   <div className="flex justify-end">
-                      <Button type="button" variant="link" onClick={onNewRecipe}>
+                      <Button type="button" variant="link" onClick={() => { onClose(); onNewRecipe(); }}>
                           <PlusCircle className="mr-2 h-4 w-4" /> New Recipe
                       </Button>
                   </div>

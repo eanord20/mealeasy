@@ -1,8 +1,9 @@
 
+
 'use client';
 
-import type { DragItem, Meal, MealType, WeeklyPlan, Product, DayMeals, MealSlot, Day } from '@/lib/types';
-import { useEffect, useMemo, useState } from 'react';
+import type { DragItem, Meal, MealType, WeeklyPlan, Product, DayMeals, MealSlot, Day, Holiday } from '@/lib/types';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Header } from '@/components/layout/header';
 import AiMealSuggest from '@/components/meal-planner/ai-meal-suggest';
 import MealModal from '@/components/meal-planner/meal-modal';
@@ -15,6 +16,7 @@ import StatisticsModal from '@/components/meal-planner/statistics-modal';
 import AccountModal from '@/components/layout/account-modal';
 import SettingsModal from '@/components/layout/settings-modal';
 import AboutModal from '@/components/layout/about-modal';
+import HolidaysModal from '@/components/holidays/holidays-modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { ShoppingCart, BarChart2, Utensils, List, Share2, MoreVertical, User, Settings, Info, Apple, PlusCircle, Copy, Trash2, Edit, PartyPopper } from 'lucide-react';
@@ -74,6 +76,7 @@ export default function Home() {
   const [activeWeekId, setActiveWeekId] = useState<string>('week-1');
   const [dishes, setDishes] = useState<Meal[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [dishCategories, setDishCategories] = useState<string[]>(initialDishCategories);
   const [productCategories, setProductCategories] = useState<string[]>([...initialProductCategories]);
   
@@ -94,6 +97,7 @@ export default function Home() {
   const [productListModalOpen, setProductListModalOpen] = useState(false);
   const [statisticsModalOpen, setStatisticsModalOpen] = useState(false);
   const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
+  const [holidaysModalOpen, setHolidaysModalOpen] = useState(false);
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
@@ -113,6 +117,7 @@ export default function Home() {
   //     setActiveWeekId(loadedPlans[0]?.id || 'week-1');
   //     setDishes(data.dishes || []);
   //     setProducts(data.products || []);
+  //     setHolidays(data.holidays || []);
   //     setDishCategories(data.dishCategories || initialDishCategories);
   //     setProductCategories(data.productCategories || [...initialProductCategories]);
   //   } else {
@@ -129,6 +134,7 @@ export default function Home() {
   //     weeklyPlans,
   //     dishes,
   //     products,
+  //     holidays,
   //     dishCategories,
   //     productCategories,
   //   };
@@ -137,7 +143,7 @@ export default function Home() {
   //   } catch (error) {
   //     console.error("Error saving data to Firestore: ", error);
   //   }
-  // }, [user, weeklyPlans, dishes, products, dishCategories, productCategories]);
+  // }, [user, weeklyPlans, dishes, products, holidays, dishCategories, productCategories]);
 
   // useEffect(() => {
   //   if (user && !loading) {
@@ -148,6 +154,7 @@ export default function Home() {
   //     setActiveWeekId('week-1');
   //     setDishes([]);
   //     setProducts([]);
+  //     setHolidays([]);
   //     setDishCategories(initialDishCategories);
   //     setProductCategories([...initialProductCategories]);
   //   }
@@ -158,7 +165,7 @@ export default function Home() {
   //   if (user) {
   //     saveDataToFirestore();
   //   }
-  // }, [weeklyPlans, dishes, products, dishCategories, productCategories, user, saveDataToFirestore]);
+  // }, [weeklyPlans, dishes, products, holidays, dishCategories, productCategories, user, saveDataToFirestore]);
 
   
   const weeklyPlan = useMemo(() => {
@@ -257,9 +264,17 @@ export default function Home() {
       setWeeklyPlans(newWeeklyPlans);
     }
     
-    // Only close recipe modal, not meal modal if it is open
-    handleCloseRecipeModal();
+    // Also update holidays if the recipe is in any
+    setHolidays(prevHolidays => prevHolidays.map(h => {
+        const newHoliday = structuredClone(h);
+        const mealIndex = newHoliday.menu.meals.findIndex(m => m.id === mealId);
+        if (mealIndex > -1) {
+            newHoliday.menu.meals[mealIndex] = newRecipe;
+        }
+        return newHoliday;
+    }))
 
+    handleCloseRecipeModal();
     return newRecipe;
   };
 
@@ -370,7 +385,14 @@ export default function Home() {
         const newWeeklyPlans = [...weeklyPlans];
         const planToUpdate = structuredClone(newWeeklyPlans[planIndex]);
         const mealSlot = planToUpdate.days[mealModalState.day][mealModalState.mealType];
-        mealSlot.meals.push(savedRecipe);
+        
+        const existingMealIndex = mealSlot.meals.findIndex(m => m.id === savedRecipe.id);
+        if(existingMealIndex === -1) {
+            mealSlot.meals.push(savedRecipe);
+        } else {
+            mealSlot.meals[existingMealIndex] = savedRecipe;
+        }
+
 
         // Update the meal slot in the state for the still-open meal modal
         const newMealSlot = {
@@ -383,6 +405,29 @@ export default function Home() {
         newWeeklyPlans[planIndex] = planToUpdate;
         setWeeklyPlans(newWeeklyPlans);
     }
+  }
+
+  const handleSaveHoliday = (holiday: Holiday) => {
+    setHolidays(prev => {
+        const existing = prev.find(h => h.id === holiday.id);
+        if (existing) {
+            return prev.map(h => h.id === holiday.id ? holiday : h);
+        }
+        return [...prev, holiday];
+    })
+  }
+
+  const handleDeleteHoliday = (holidayId: string) => {
+    setHolidays(prev => prev.filter(h => h.id !== holidayId));
+  }
+
+  const handleCopyHoliday = (holiday: Holiday) => {
+    const newHoliday = {
+        ...holiday,
+        id: generateId(),
+        name: `${holiday.name} (Copy)`,
+    };
+    setHolidays(prev => [...prev, newHoliday]);
   }
 
   if (!weeklyPlan) {
@@ -400,7 +445,7 @@ export default function Home() {
         <main className="flex-grow p-4 md:p-6 lg:p-8">
           <Tabs value={activeWeekId} onValueChange={setActiveWeekId} className="w-full">
             <div className="flex justify-between items-center relative mb-4">
-                <Button variant="outline" disabled>
+                <Button variant="outline" onClick={() => setHolidaysModalOpen(true)}>
                     <PartyPopper />
                     Holidays
                 </Button>
@@ -539,6 +584,20 @@ export default function Home() {
             productCategories={productCategories.filter(c => c !== 'from-recipe')}
             onSaveDishCategories={setDishCategories}
             onSaveProductCategories={(cats) => setProductCategories([...cats, 'from-recipe'])}
+        />
+        <HolidaysModal
+            isOpen={holidaysModalOpen}
+            onClose={() => setHolidaysModalOpen(false)}
+            holidays={holidays}
+            onSave={handleSaveHoliday}
+            onDelete={handleDeleteHoliday}
+            onCopy={handleCopyHoliday}
+            dishes={uniqueDishes}
+            dishCategories={dishCategories}
+            products={userDefinedProducts}
+            productCategories={productCategories.filter(p => p !== 'from-recipe')}
+            onNewRecipe={() => handleOpenRecipeModal(null)}
+            onNewProduct={handleSaveProduct}
         />
         <AccountModal 
             isOpen={accountModalOpen}

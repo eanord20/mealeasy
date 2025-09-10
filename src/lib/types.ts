@@ -41,6 +41,14 @@ export interface MealSlot {
     products: (Product & { quantity: number | string })[];
 }
 
+export interface Holiday {
+  id: string;
+  name: string;
+  date: Date;
+  description: string;
+  menu: MealSlot;
+}
+
 export interface DayMeals {
   [mealType: string]: MealSlot;
 }

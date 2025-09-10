@@ -1,4 +1,5 @@
 
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -35,7 +36,7 @@ const conversionFactors: Record<string, Record<string, number>> = {
 interface RecipeModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (recipe: Omit<Meal, 'id'>, mealId?: string) => void;
+  onSave: (recipe: Omit<Meal, 'id'>, mealId?: string) => Meal;
   meal: Meal | null;
   products: Product[];
   onAddNewProduct: (product: Product) => Product;
