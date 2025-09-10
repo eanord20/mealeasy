@@ -31,7 +31,7 @@ export interface Meal {
   photoUrl?: string;
   description?: string;
   ingredients?: Ingredient[];
-  instructions?: string[];
+  instructions?: string;
   link?: string;
 }
 
