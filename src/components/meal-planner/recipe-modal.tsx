@@ -55,7 +55,7 @@ export default function RecipeModal({
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
   const [description, setDescription] = useState('');
   const [ingredients, setIngredients] = useState<Partial<Ingredient>[]>([]);
-  const [instructions, setInstructions] = useState('');
+  const [instructions, setInstructions] = useState<string[]>(['']);
   const [link, setLink] = useState('');
 
   const [openProducts, setOpenProducts] = useState<Record<number, boolean>>({});
@@ -75,7 +75,7 @@ export default function RecipeModal({
         return acc;
       }, {} as Record<number, string>);
       setProductSearch(initialSearch);
-      setInstructions(meal?.instructions || '');
+      setInstructions(meal?.instructions?.length ? meal.instructions : ['']);
       setLink(meal?.link || '');
     }
   }, [isOpen, meal]);
@@ -157,6 +157,21 @@ export default function RecipeModal({
     setIngredients(newIngredients);
   };
 
+  const handleInstructionChange = (index: number, value: string) => {
+    const newInstructions = [...instructions];
+    newInstructions[index] = value;
+    setInstructions(newInstructions);
+  };
+
+  const addInstruction = () => {
+    setInstructions([...instructions, '']);
+  };
+
+  const removeInstruction = (index: number) => {
+    const newInstructions = instructions.filter((_, i) => i !== index);
+    setInstructions(newInstructions);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (name.trim()) {
@@ -164,13 +179,15 @@ export default function RecipeModal({
         ing => ing.name && ing.name.trim() !== '' && ing.quantity !== ''
       ).map(ing => ({...ing, id: ing.id || generateId(), quantity: Number(ing.quantity)} as Ingredient));
 
+      const finalInstructions = instructions.map(s => s.trim()).filter(Boolean);
+
       onSave({ 
         name,
         category,
         photoUrl,
         description,
         ingredients: finalIngredients,
-        instructions: instructions.trim(),
+        instructions: finalInstructions,
         link,
        }, meal?.id);
     }
@@ -339,17 +356,27 @@ export default function RecipeModal({
             </div>
 
             <div className="grid grid-cols-4 items-start gap-4">
-              <Label htmlFor="instructions" className="text-right pt-2">
-                Instructions
-              </Label>
-              <Textarea
-                id="instructions"
-                value={instructions}
-                onChange={e => setInstructions(e.target.value)}
-                className="col-span-3"
-                placeholder="Write the recipe steps here..."
-                rows={6}
-              />
+                <Label className="text-right pt-2">Instructions</Label>
+                <div className="col-span-3 space-y-2">
+                    {instructions.map((step, index) => (
+                        <div key={index} className="flex items-center gap-2">
+                            <Label className="w-10 text-muted-foreground">{index + 1}.</Label>
+                            <Textarea
+                                placeholder={`Step ${index + 1}`}
+                                value={step}
+                                onChange={(e) => handleInstructionChange(index, e.target.value)}
+                                rows={2}
+                            />
+                            <Button type="button" variant="ghost" size="icon" onClick={() => removeInstruction(index)}>
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    ))}
+                    <Button type="button" variant="outline" size="sm" onClick={addInstruction}>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Add Step
+                    </Button>
+                </div>
             </div>
 
             <div className="grid grid-cols-4 items-center gap-4">
