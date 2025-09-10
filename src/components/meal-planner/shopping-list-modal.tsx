@@ -12,7 +12,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Ingredient, WeeklyPlan, DayMeals, MealType } from '@/lib/types';
+import { Ingredient, WeeklyPlan, DayMeals, MealType, Day } from '@/lib/types';
 import { Download, Copy, PlusCircle, Trash2, Share2 } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -23,7 +23,7 @@ import { addDays, format, getDay, startOfWeek, endOfWeek } from 'date-fns';
 import { cn, generateId } from '@/lib/utils';
 import { Input } from '../ui/input';
 
-const daysOfWeek: (keyof WeeklyPlan)[] = [
+const daysOfWeek: Day[] = [
     'Monday',
     'Tuesday',
     'Wednesday',
@@ -43,7 +43,7 @@ const conversionFactors: Record<string, Record<string, number>> = {
 interface ShoppingListModalProps {
   isOpen: boolean;
   onClose: () => void;
-  weeklyPlan: WeeklyPlan;
+  weeklyPlan?: WeeklyPlan;
   mealTypes: MealType[];
 }
 
@@ -61,10 +61,12 @@ export default function ShoppingListModal({
     to: endOfWeek(new Date(), { weekStartsOn: 1 }),
   });
   
-  const generateList = () => {
+  const generateList = useCallback(() => {
+    if (!weeklyPlan) return;
+
     const ingredientsMap = new Map<string, Ingredient>();
     
-    let daysToInclude: (keyof WeeklyPlan)[] = daysOfWeek;
+    let daysToInclude: Day[] = daysOfWeek;
 
     if (dateRange?.from) {
         const fromDayIndex = (getDay(dateRange.from) + 6) % 7; // Monday is 0
@@ -104,7 +106,7 @@ export default function ShoppingListModal({
     }
 
     daysToInclude.forEach(dayName => {
-        const dayPlan: DayMeals = weeklyPlan[dayName];
+        const dayPlan: DayMeals = weeklyPlan.days[dayName];
         if (dayPlan) {
             mealTypes.forEach(mealType => {
                 const mealSlot = dayPlan[mealType];
@@ -118,14 +120,14 @@ export default function ShoppingListModal({
 
     const sortedIngredients = Array.from(ingredientsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
     setIngredients(sortedIngredients);
-  };
+  }, [weeklyPlan, dateRange, mealTypes]);
   
   useEffect(() => {
     if(isOpen) {
         generateList();
         setCheckedItems({});
     }
-  }, [isOpen, dateRange, weeklyPlan, mealTypes]);
+  }, [isOpen, generateList]);
 
   const handleCheckedChange = (id: string) => {
     setCheckedItems(prev => ({ ...prev, [id]: !prev[id] }));

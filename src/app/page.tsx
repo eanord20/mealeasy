@@ -1,7 +1,7 @@
 
 'use client';
 
-import type { DragItem, Meal, MealType, WeeklyPlan, Product, DayMeals, MealSlot } from '@/lib/types';
+import type { DragItem, Meal, MealType, WeeklyPlan, Product, DayMeals, MealSlot, Day } from '@/lib/types';
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { Header } from '@/components/layout/header';
 import AiMealSuggest from '@/components/meal-planner/ai-meal-suggest';
@@ -17,7 +17,7 @@ import SettingsModal from '@/components/layout/settings-modal';
 import AboutModal from '@/components/layout/about-modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, BarChart2, Utensils, List, Share2, MoreVertical, User, Settings, Info, Apple } from 'lucide-react';
+import { ShoppingCart, BarChart2, Utensils, List, Share2, MoreVertical, User, Settings, Info, Apple, PlusCircle, Copy, Trash2 } from 'lucide-react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { dishCategories as initialDishCategories, productCategories as initialProductCategories } from '@/lib/types';
@@ -31,7 +31,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 // import { useAuthState } from 'react-firebase-hooks/auth';
 // import { doc, getDoc, setDoc } from 'firebase/firestore';
 
-const days: (keyof WeeklyPlan)[] = [
+const days: Day[] = [
   'Monday',
   'Tuesday',
   'Wednesday',
@@ -44,14 +44,20 @@ const days: (keyof WeeklyPlan)[] = [
 const initialMealTypes: MealType[] = ['breakfast', 'lunch', 'dinner'];
 
 
-const getInitialWeeklyPlan = (): WeeklyPlan => {
-  return days.reduce((acc, day) => {
+const getInitialWeeklyPlan = (name?: string): WeeklyPlan => {
+  const daysData = days.reduce((acc, day) => {
     acc[day] = initialMealTypes.reduce((dayAcc, mealType) => {
       dayAcc[mealType] = { meals: [], products: [] };
       return dayAcc;
     }, {} as DayMeals);
     return acc;
-  }, {} as WeeklyPlan);
+  }, {} as WeeklyPlan['days']);
+
+  return {
+    id: generateId(),
+    name: name || `Week ${new Date().getTime()}`,
+    days: daysData,
+  }
 };
 
 
@@ -59,17 +65,17 @@ export default function Home() {
   // const [user, loading] = useAuthState(auth);
 
   const [weeklyPlans, setWeeklyPlans] = useState<WeeklyPlan[]>([]);
-  const [activeWeek, setActiveWeek] = useState(0);
+  const [activeWeekId, setActiveWeekId] = useState<string | null>(null);
   const [dishes, setDishes] = useState<Meal[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [dishCategories, setDishCategories] = useState<string[]>(initialDishCategories);
   const [productCategories, setProductCategories] = useState<string[]>([...initialProductCategories]);
   
-  const initialWeeklyPlan = useMemo(() => getInitialWeeklyPlan(), []);
+  const initialWeeklyPlan = useMemo(() => getInitialWeeklyPlan('Week 1'), []);
   
   const [mealModalState, setMealModalState] = useState<{
     isOpen: boolean;
-    day: keyof WeeklyPlan | null;
+    day: Day | null;
     mealType: MealType | null;
     mealSlot: MealSlot | null;
   }>({ isOpen: false, day: null, mealType: null, mealSlot: null });
@@ -98,14 +104,17 @@ export default function Home() {
   //   const docSnap = await getDoc(docRef);
   //   if (docSnap.exists()) {
   //     const data = docSnap.data();
-  //     setWeeklyPlans(data.weeklyPlans || []);
+  //     const loadedPlans = data.weeklyPlans || [structuredClone(initialWeeklyPlan)];
+  //     setWeeklyPlans(loadedPlans);
+  //     setActiveWeekId(loadedPlans[0]?.id || null);
   //     setDishes(data.dishes || []);
   //     setProducts(data.products || []);
   //     setDishCategories(data.dishCategories || initialDishCategories);
   //     setProductCategories(data.productCategories || [...initialProductCategories]);
   //   } else {
   //      // Initialize with default empty plan if no data in firestore
-  //     setWeeklyPlans(Array(4).fill(0).map(() => structuredClone(initialWeeklyPlan)));
+  //     setWeeklyPlans([structuredClone(initialWeeklyPlan)]);
+  //     setActiveWeekId(initialWeeklyPlan.id);
   //   }
   // }, [user, initialWeeklyPlan]);
 
@@ -131,7 +140,9 @@ export default function Home() {
   //     loadDataFromFirestore();
   //   } else if (!user && !loading) {
   //     // Reset to default state if user logs out
-  //     setWeeklyPlans(Array(4).fill(0).map(() => structuredClone(initialWeeklyPlan)));
+  //     const newInitialPlan = structuredClone(initialWeeklyPlan);
+  //     setWeeklyPlans([newInitialPlan]);
+  //     setActiveWeekId(newInitialPlan.id);
   //     setDishes([]);
   //     setProducts([]);
   //     setDishCategories(initialDishCategories);
@@ -150,21 +161,21 @@ export default function Home() {
   useEffect(() => {
     // Initialize with a default empty plan if none exists
     if (weeklyPlans.length === 0) {
-      const initialPlans: WeeklyPlan[] = Array(4).fill(0).map(() => structuredClone(initialWeeklyPlan));
-      setWeeklyPlans(initialPlans);
+      const newPlan = structuredClone(initialWeeklyPlan);
+      setWeeklyPlans([newPlan]);
+      setActiveWeekId(newPlan.id);
+    } else if (!activeWeekId && weeklyPlans.length > 0) {
+      setActiveWeekId(weeklyPlans[0].id);
     }
-  }, [weeklyPlans.length, initialWeeklyPlan]);
+  }, [weeklyPlans, activeWeekId, initialWeeklyPlan]);
   
   const weeklyPlan = useMemo(() => {
-    if (weeklyPlans.length > 0 && weeklyPlans[activeWeek]) {
-      return weeklyPlans[activeWeek];
-    }
-    return initialWeeklyPlan;
-  }, [weeklyPlans, activeWeek, initialWeeklyPlan]);
+    return weeklyPlans.find(p => p.id === activeWeekId);
+  }, [weeklyPlans, activeWeekId]);
 
   const allIngredientsAsProducts: Product[] = useMemo(() => {
-    const allMeals = weeklyPlans.flat().flatMap(plan =>
-        Object.values(plan).flatMap(day => 
+    const allMeals = weeklyPlans.flatMap(plan =>
+        Object.values(plan.days).flatMap(day => 
             Object.values(day).flatMap(mealSlot => mealSlot.meals)
         ).filter(Boolean)
     );
@@ -195,8 +206,8 @@ export default function Home() {
   }, [allProducts]);
 
   const uniqueDishes: Meal[] = useMemo(() => {
-    const allMeals = weeklyPlans.flat().flatMap(plan =>
-      Object.values(plan)
+    const allMeals = weeklyPlans.flatMap(plan =>
+      Object.values(plan.days)
         .flatMap(day => Object.values(day).flatMap(mealSlot => mealSlot.meals))
         .filter((meal): meal is Meal => meal !== null)
     );
@@ -207,13 +218,48 @@ export default function Home() {
 
 
   const setWeeklyPlan = (plan: WeeklyPlan) => {
-    const newWeeklyPlans = [...weeklyPlans];
-    newWeeklyPlans[activeWeek] = plan;
+    const newWeeklyPlans = weeklyPlans.map(p => p.id === plan.id ? plan : p);
     setWeeklyPlans(newWeeklyPlans);
   };
+  
+  const handleAddWeek = (copyFromId?: string) => {
+    if (weeklyPlans.length >= 8) {
+        alert("Maximum of 8 weeks reached.");
+        return;
+    }
+    const copyFromPlan = weeklyPlans.find(p => p.id === copyFromId);
+    
+    let newPlan: WeeklyPlan;
+    if (copyFromPlan && confirm(`Copy the plan from "${copyFromPlan.name}"?`)) {
+        newPlan = structuredClone(copyFromPlan);
+        newPlan.id = generateId();
+        newPlan.name = `${copyFromPlan.name} (Copy)`;
+    } else {
+        newPlan = getInitialWeeklyPlan(`Week ${weeklyPlans.length + 1}`);
+    }
 
-  const handleOpenMealModal = (day: keyof WeeklyPlan, mealType: MealType) => {
-    const mealSlot = weeklyPlan[day][mealType] || { meals: [], products: [] };
+    setWeeklyPlans(prev => [...prev, newPlan]);
+    setActiveWeekId(newPlan.id);
+  }
+
+  const handleDeleteWeek = (weekId: string) => {
+    if (weeklyPlans.length <= 1) {
+        alert("You must have at least one week.");
+        return;
+    }
+    if (confirm("Are you sure you want to delete this week's plan?")) {
+        const newPlans = weeklyPlans.filter(p => p.id !== weekId);
+        setWeeklyPlans(newPlans);
+        if (activeWeekId === weekId) {
+            setActiveWeekId(newPlans[0]?.id || null);
+        }
+    }
+  }
+
+
+  const handleOpenMealModal = (day: Day, mealType: MealType) => {
+    if (!weeklyPlan) return;
+    const mealSlot = weeklyPlan.days[day][mealType] || { meals: [], products: [] };
     setMealModalState({ isOpen: true, day, mealType, mealSlot });
   };
   const handleCloseMealModal = () => setMealModalState({ isOpen: false, day: null, mealType: null, mealSlot: null });
@@ -243,9 +289,9 @@ export default function Home() {
         const newPlan = structuredClone(plan);
         for (const day of days) {
           for (const mealType of initialMealTypes) {
-            const meals = newPlan[day][mealType]?.meals;
+            const meals = newPlan.days[day][mealType]?.meals;
             const mealIndex = meals?.findIndex(m => m.id === mealId);
-            if (mealIndex > -1) {
+            if (mealIndex != null && mealIndex > -1) {
               meals[mealIndex] = newRecipe;
             }
           }
@@ -262,48 +308,53 @@ export default function Home() {
   };
 
   const handleSaveSlotToPlan = (updatedSlot: MealSlot) => {
-    if (!mealModalState.day || !mealModalState.mealType) return;
+    if (!mealModalState.day || !mealModalState.mealType || !activeWeekId) return;
     
     const newWeeklyPlans = [...weeklyPlans];
-    const planToUpdate = structuredClone(newWeeklyPlans[activeWeek]);
-    planToUpdate[mealModalState.day][mealModalState.mealType] = updatedSlot;
-    newWeeklyPlans[activeWeek] = planToUpdate;
+    const planIndex = newWeeklyPlans.findIndex(p => p.id === activeWeekId);
+    if (planIndex === -1) return;
+
+    const planToUpdate = structuredClone(newWeeklyPlans[planIndex]);
+    planToUpdate.days[mealModalState.day][mealModalState.mealType] = updatedSlot;
+    newWeeklyPlans[planIndex] = planToUpdate;
     setWeeklyPlans(newWeeklyPlans);
     
     handleCloseMealModal();
   };
 
-  const handleDeleteMeal = (day: keyof WeeklyPlan, mealType: MealType, mealId: string) => {
-    const plan = weeklyPlans[activeWeek];
+  const handleDeleteMeal = (day: Day, mealType: MealType, mealId: string) => {
+    const plan = weeklyPlans.find(p => p.id === activeWeekId);
+    if (!plan) return;
     const newPlan = structuredClone(plan);
-    const mealSlot = newPlan[day][mealType];
+    const mealSlot = newPlan.days[day][mealType];
     const mealIndex = mealSlot.meals.findIndex(m => m.id === mealId);
     if (mealIndex > -1) {
       mealSlot.meals.splice(mealIndex, 1);
-      const newWeeklyPlans = [...weeklyPlans];
-      newWeeklyPlans[activeWeek] = newPlan;
-      setWeeklyPlans(newWeeklyPlans);
+      setWeeklyPlan(newPlan);
     }
   };
 
-  const handleDeleteProductFromPlan = (day: keyof WeeklyPlan, mealType: MealType, productIndex: number) => {
-    const plan = weeklyPlans[activeWeek];
+  const handleDeleteProductFromPlan = (day: Day, mealType: MealType, productIndex: number) => {
+    const plan = weeklyPlans.find(p => p.id === activeWeekId);
+    if (!plan) return;
+
     const newPlan = structuredClone(plan);
-    const mealSlot = newPlan[day][mealType];
+    const mealSlot = newPlan.days[day][mealType];
     mealSlot.products.splice(productIndex, 1);
-    const newWeeklyPlans = [...weeklyPlans];
-    newWeeklyPlans[activeWeek] = newPlan;
-    setWeeklyPlans(newWeeklyPlans);
+    setWeeklyPlan(newPlan);
   }
 
-  const handleDrop = (source: DragItem, target: { day: keyof WeeklyPlan, mealType: MealType }) => {
-    const newPlan = structuredClone(weeklyPlan);
+  const handleDrop = (source: DragItem, target: { day: Day, mealType: MealType }) => {
+    const plan = weeklyPlans.find(p => p.id === activeWeekId);
+    if (!plan) return;
+
+    const newPlan = structuredClone(plan);
     const sourceMeal = uniqueDishes.find(d => d.id === source.mealId);
     if (!sourceMeal) return;
 
     // If source is from plan, remove it
     if (source.day !== 'dish-menu' && source.mealType) {
-        const sourceMealSlot = newPlan[source.day as keyof WeeklyPlan][source.mealType as MealType];
+        const sourceMealSlot = newPlan.days[source.day as Day][source.mealType as MealType];
         const sourceIndex = sourceMealSlot.meals.findIndex(m => m.id === source.mealId);
         if (sourceIndex > -1) {
             sourceMealSlot.meals.splice(sourceIndex, 1);
@@ -311,12 +362,14 @@ export default function Home() {
     }
     
     // Add to target
-    const targetMealSlot = newPlan[target.day][target.mealType];
+    const targetMealSlot = newPlan.days[target.day][target.mealType];
     targetMealSlot.meals.push(sourceMeal);
     setWeeklyPlan(newPlan);
   };
   
   const addDishToPlan = (dishName: string) => {
+    if (!weeklyPlan) return;
+    
     const existingDish = uniqueDishes.find(d => d.name.toLowerCase() === dishName.toLowerCase());
     const mealToAdd = existingDish || { id: generateId(), name: dishName, category: 'Uncategorized' };
     if (!existingDish) {
@@ -324,16 +377,16 @@ export default function Home() {
     }
     for (const day of days) {
       for (const mealType of initialMealTypes) {
-        if (weeklyPlan[day][mealType].meals.length === 0) {
+        if (weeklyPlan.days[day][mealType].meals.length === 0) {
           const newPlan = structuredClone(weeklyPlan);
-          newPlan[day][mealType].meals.push(mealToAdd);
+          newPlan.days[day][mealType].meals.push(mealToAdd);
           setWeeklyPlan(newPlan);
           return;
         }
       }
     }
     const newPlan = structuredClone(weeklyPlan);
-    newPlan.Monday.breakfast.meals.push(mealToAdd);
+    newPlan.days.Monday.breakfast.meals.push(mealToAdd);
     setWeeklyPlan(newPlan);
   };
 
@@ -354,10 +407,13 @@ export default function Home() {
   
   const handleSaveRecipeAndAddToPlan = (recipe: Omit<Meal, "id">, mealId?: string | undefined) => {
     const savedRecipe = handleSaveRecipe(recipe, mealId);
-    if (mealModalState.isOpen && mealModalState.day && mealModalState.mealType) {
+    if (mealModalState.isOpen && mealModalState.day && mealModalState.mealType && activeWeekId) {
+        const planIndex = weeklyPlans.findIndex(p => p.id === activeWeekId);
+        if (planIndex === -1) return;
+
         const newWeeklyPlans = [...weeklyPlans];
-        const planToUpdate = structuredClone(newWeeklyPlans[activeWeek]);
-        const mealSlot = planToUpdate[mealModalState.day][mealModalState.mealType];
+        const planToUpdate = structuredClone(newWeeklyPlans[planIndex]);
+        const mealSlot = planToUpdate.days[mealModalState.day][mealModalState.mealType];
         mealSlot.meals.push(savedRecipe);
 
         // Update the meal slot in the state for the still-open meal modal
@@ -368,9 +424,17 @@ export default function Home() {
         } as MealSlot;
         setMealModalState(prev => ({...prev, mealSlot: newMealSlot}));
         
-        newWeeklyPlans[activeWeek] = planToUpdate;
+        newWeeklyPlans[planIndex] = planToUpdate;
         setWeeklyPlans(newWeeklyPlans);
     }
+  }
+
+  if (!weeklyPlan) {
+    return (
+      <div className="flex justify-center items-center h-screen">
+        <p>Loading your meal plans...</p>
+      </div>
+    );
   }
 
   return (
@@ -378,13 +442,36 @@ export default function Home() {
       <div className="flex flex-col min-h-screen bg-background">
         <Header onOpenAiSuggest={() => setIsAiSheetOpen(true)} />
         <main className="flex-grow p-4 md:p-6 lg:p-8">
-          <Tabs value={activeWeek.toString()} onValueChange={(val) => setActiveWeek(parseInt(val, 10))} className="w-full">
-            <div className="flex justify-center items-center relative">
-                <TabsList className="grid w-full grid-cols-4 md:w-1/2 lg:w-1/3">
-                    <TabsTrigger value="0">Week 1</TabsTrigger>
-                    <TabsTrigger value="1">Week 2</TabsTrigger>
-                    <TabsTrigger value="2">Week 3</TabsTrigger>
-                    <TabsTrigger value="3">Week 4</TabsTrigger>
+          <Tabs value={activeWeekId || ''} onValueChange={setActiveWeekId} className="w-full">
+            <div className="flex justify-center items-center relative mb-4">
+                <TabsList>
+                  {weeklyPlans.map((plan, index) => (
+                    <TabsTrigger key={plan.id} value={plan.id} className="relative group pr-8">
+                       Week {index + 1}
+                       <DropdownMenu>
+                         <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="icon" className="absolute right-0 h-full w-8 rounded-l-none opacity-50 group-hover:opacity-100">
+                                <MoreVertical className='h-4 w-4'/>
+                            </Button>
+                         </DropdownMenuTrigger>
+                         <DropdownMenuContent align="end">
+                            <DropdownMenuItem onClick={() => handleAddWeek(plan.id)}>
+                                <Copy className="mr-2"/>
+                                Copy to New Week
+                            </DropdownMenuItem>
+                            <DropdownMenuItem onClick={() => handleDeleteWeek(plan.id)} className="text-destructive">
+                                <Trash2 className="mr-2"/>
+                                Delete Week
+                            </DropdownMenuItem>
+                         </DropdownMenuContent>
+                       </DropdownMenu>
+                    </TabsTrigger>
+                  ))}
+                  {weeklyPlans.length < 8 && (
+                     <Button variant="ghost" size="sm" onClick={() => handleAddWeek(weeklyPlans[weeklyPlans.length - 1]?.id)}>
+                        <PlusCircle className="h-4 w-4"/>
+                    </Button>
+                  )}
                 </TabsList>
                 <div className="absolute right-0">
                     <Button variant="outline" disabled>
@@ -393,8 +480,8 @@ export default function Home() {
                     </Button>
                 </div>
             </div>
-            {weeklyPlans.map((plan, index) => (
-              <TabsContent key={index} value={index.toString()}>
+            {weeklyPlans.map(plan => (
+              <TabsContent key={plan.id} value={plan.id}>
                 <div className="mt-6">
                   <MealPlanner
                     plan={plan}

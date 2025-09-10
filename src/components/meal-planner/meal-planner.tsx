@@ -1,20 +1,20 @@
 
 'use client';
 
-import type { DragItem, Meal, MealType, WeeklyPlan } from '@/lib/types';
+import type { DragItem, Meal, MealType, WeeklyPlan, Day } from '@/lib/types';
 import MealCard from './meal-card';
 import React from 'react';
 
 interface MealPlannerProps {
   plan: WeeklyPlan;
-  onOpenMealModal: (day: keyof WeeklyPlan, mealType: MealType) => void;
-  onDrop: (source: DragItem, target: {day: keyof WeeklyPlan, mealType: MealType}) => void;
+  onOpenMealModal: (day: Day, mealType: MealType) => void;
+  onDrop: (source: DragItem, target: {day: Day, mealType: MealType}) => void;
   onEditRecipe: (meal: Meal) => void;
-  onDeleteMeal: (day: keyof WeeklyPlan, mealType: MealType, mealId: string) => void;
-  onDeleteProduct: (day: keyof WeeklyPlan, mealType: MealType, index: number) => void;
+  onDeleteMeal: (day: Day, mealType: MealType, mealId: string) => void;
+  onDeleteProduct: (day: Day, mealType: MealType, index: number) => void;
 }
 
-const daysOfWeek: (keyof WeeklyPlan)[] = [
+const daysOfWeek: Day[] = [
   'Monday',
   'Tuesday',
   'Wednesday',
@@ -52,7 +52,7 @@ export default function MealPlanner({
               key={mealType}
               day={day}
               mealType={mealType}
-              mealSlot={plan[day]?.[mealType] || {meals: [], products: []}}
+              mealSlot={plan.days[day]?.[mealType] || {meals: [], products: []}}
               onOpenMealModal={onOpenMealModal}
               onDrop={onDrop}
               onEditRecipe={onEditRecipe}

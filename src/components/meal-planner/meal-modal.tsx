@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import type { Meal, MealSlot, MealType, WeeklyPlan, Product } from '@/lib/types';
+import type { Meal, MealSlot, MealType, WeeklyPlan, Product, Day } from '@/lib/types';
 import { measurementUnits } from '@/lib/types';
 import { useMemo, useState, useEffect } from 'react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
@@ -79,7 +79,7 @@ interface MealModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (mealSlot: MealSlot) => void;
-  day: keyof WeeklyPlan | null;
+  day: Day | null;
   mealType: MealType | null;
   mealSlot: MealSlot | null;
   dishes: Meal[];

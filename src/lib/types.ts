@@ -1,4 +1,5 @@
 
+
 export type MealType = 'breakfast' | 'lunch' | 'dinner';
 
 export const measurementUnits = [
@@ -45,17 +46,23 @@ export interface DayMeals {
 }
 
 export interface WeeklyPlan {
-  Monday: DayMeals;
-  Tuesday: DayMeals;
-  Wednesday: DayMeals;
-  Thursday: DayMeals;
-  Friday: DayMeals;
-  Saturday: DayMeals;
-  Sunday: DayMeals;
+  id: string;
+  name: string;
+  days: {
+    Monday: DayMeals;
+    Tuesday: DayMeals;
+    Wednesday: DayMeals;
+    Thursday: DayMeals;
+    Friday: DayMeals;
+    Saturday: DayMeals;
+    Sunday: DayMeals;
+  }
 }
 
+export type Day = keyof WeeklyPlan['days'];
+
 export interface DragItem {
-  day: keyof WeeklyPlan | 'dish-menu';
+  day: Day | 'dish-menu';
   mealType?: MealType;
   mealId: string;
 }

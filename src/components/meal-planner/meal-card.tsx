@@ -8,7 +8,7 @@ import {
   CardTitle,
 } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
-import type { DragItem, Meal, MealType, WeeklyPlan, Product, MealSlot } from '@/lib/types';
+import type { DragItem, Meal, MealType, Product, MealSlot, Day } from '@/lib/types';
 import { Plus, BookOpen, Trash2, Apple, Utensils, Pencil } from 'lucide-react';
 import { useDrop, useDrag } from 'react-dnd';
 import { Button } from '../ui/button';
@@ -16,7 +16,7 @@ import React from 'react';
 
 interface MealItemProps {
   meal: Meal;
-  day: keyof WeeklyPlan;
+  day: Day;
   mealType: MealType;
   onEditRecipe: (meal: Meal) => void;
   onDelete: (mealId: string) => void;
@@ -77,14 +77,14 @@ interface ProductItemProps {
   }
 
 interface MealCardProps {
-  day: keyof WeeklyPlan;
+  day: Day;
   mealType: MealType;
   mealSlot: MealSlot;
-  onOpenMealModal: (day: keyof WeeklyPlan, mealType: MealType) => void;
-  onDrop: (source: DragItem, target: { day: keyof WeeklyPlan, mealType: MealType }) => void;
+  onOpenMealModal: (day: Day, mealType: MealType) => void;
+  onDrop: (source: DragItem, target: { day: Day, mealType: MealType }) => void;
   onEditRecipe: (meal: Meal) => void;
-  onDeleteMeal: (day: keyof WeeklyPlan, mealType: MealType, mealId: string) => void;
-  onDeleteProduct: (day: keyof WeeklyPlan, mealType: MealType, index: number) => void;
+  onDeleteMeal: (day: Day, mealType: MealType, mealId: string) => void;
+  onDeleteProduct: (day: Day, mealType: MealType, index: number) => void;
 }
 
 

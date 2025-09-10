@@ -28,7 +28,7 @@ export default function StatisticsModal({ isOpen, onClose, weeklyPlans, dishes }
   const dishFrequency = useMemo(() => {
     const freq: Record<string, number> = {};
     for (const plan of plansToAnalyze) {
-      for (const day of Object.values(plan)) {
+      for (const day of Object.values(plan.days)) {
         for (const mealSlot of Object.values(day)) {
           for (const meal of mealSlot.meals) {
             if (meal) {
@@ -49,7 +49,7 @@ export default function StatisticsModal({ isOpen, onClose, weeklyPlans, dishes }
     const allIngredients: Ingredient[] = [];
 
     for (const plan of plansToAnalyze) {
-        for (const day of Object.values(plan)) {
+        for (const day of Object.values(plan.days)) {
             for (const mealSlot of Object.values(day)) {
                 for (const meal of mealSlot.meals) {
                     if (meal?.ingredients) {
