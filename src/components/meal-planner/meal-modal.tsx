@@ -158,7 +158,7 @@ export default function MealModal({
     e.preventDefault();
     onSave({
         meals: currentMeals,
-        products: currentProducts,
+        products: currentProducts.map(p => ({...p, quantity: Number(p.quantity)}))
     });
   };
 
@@ -198,6 +198,20 @@ export default function MealModal({
         return newProducts;
     });
   }
+  
+  const handleProductChange = (index: number, field: 'quantity' | 'unit', value: string | number) => {
+    setCurrentProducts(prev => {
+        const newProducts = [...prev];
+        const productToUpdate = {...newProducts[index]};
+        if(field === 'quantity'){
+            productToUpdate.quantity = value === '' ? '' : Math.max(0, Number(value));
+        } else {
+            productToUpdate.unit = value as string;
+        }
+        newProducts[index] = productToUpdate;
+        return newProducts;
+    })
+  }
 
   const handleSaveNewProduct = (newProductData: Omit<Product, 'id'>) => {
     const newProduct = onNewProduct({ ...newProductData, id: generateId() });
@@ -236,7 +250,7 @@ export default function MealModal({
                       {currentMeals.length === 0 && currentProducts.length === 0 ? (
                           <p className="text-sm text-muted-foreground text-center py-4">No items added yet.</p>
                       ) : (
-                          <>
+                          <div className='space-y-2'>
                               {currentMeals.map((meal, index) => (
                                   <div key={`meal-${meal.id}-${index}`} className="flex items-center justify-between p-1 rounded-md hover:bg-accent/50 group">
                                       <span>{meal.name}</span>
@@ -246,14 +260,28 @@ export default function MealModal({
                                   </div>
                               ))}
                               {currentProducts.map((prod, index) => (
-                                  <div key={`prod-${prod.id}-${index}`} className="flex items-center justify-between p-1 rounded-md hover:bg-accent/50 group">
-                                      <span>{prod.name} ({prod.quantity} {prod.unit})</span>
-                                      <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => handleRemoveProduct(index)}>
+                                  <div key={`prod-${prod.id}-${index}`} className="flex items-center gap-2 p-1 rounded-md hover:bg-accent/50 group">
+                                      <span className='flex-grow'>{prod.name}</span>
+                                      <Input 
+                                        type="number" 
+                                        value={prod.quantity} 
+                                        onChange={(e) => handleProductChange(index, 'quantity', e.target.value)}
+                                        className="h-8 w-20"
+                                        min={0}
+                                        />
+                                      <select
+                                        value={prod.unit}
+                                        onChange={(e) => handleProductChange(index, 'unit', e.target.value)}
+                                        className="h-8 w-24 border border-input rounded-md px-2 text-sm bg-background"
+                                      >
+                                        {measurementUnits.map(unit => <option key={unit} value={unit}>{unit}</option>)}
+                                      </select>
+                                      <Button variant="ghost" size="icon" className="h-6 w-6 shrink-0" onClick={() => handleRemoveProduct(index)}>
                                           <Trash2 className="h-4 w-4" />
                                       </Button>
                                   </div>
                               ))}
-                          </>
+                          </div>
                       )}
                   </ScrollArea>
               </div>
