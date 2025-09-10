@@ -4,9 +4,9 @@
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Holiday, Meal, Product, HolidayMeal } from '@/lib/types';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { generateId } from '@/lib/utils';
-import { CalendarIcon, Pencil, PlusCircle, Trash2, ChevronsUpDown, Check } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, ChevronsUpDown, Check } from 'lucide-react';
 import { Label } from '../ui/label';
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
@@ -36,6 +36,7 @@ export default function HolidayFormModal({
   onSave,
   holiday,
   dishes,
+  onNewRecipe,
   ...mealModalProps
 }: HolidayFormModalProps) {
   const [name, setName] = useState('');
@@ -44,7 +45,9 @@ export default function HolidayFormModal({
   const [guests, setGuests] = useState<number>(1);
   const [menu, setMenu] = useState<{ meals: HolidayMeal[], products: (Product & { quantity: number | string; })[] }>({ meals: [], products: [] });
 
-  const [dishPopoverOpen, setDishPopoverOpen] = useState(false);
+  const [openDishes, setOpenDishes] = useState<Record<number, boolean>>({});
+  const [dishSearch, setDishSearch] = useState<Record<number, string>>({});
+
 
   useEffect(() => {
     if (holiday) {
@@ -53,6 +56,11 @@ export default function HolidayFormModal({
       setDescription(holiday.description);
       setGuests(holiday.guests || 1);
       setMenu(holiday.menu);
+      const initialSearch = holiday.menu.meals.reduce((acc, meal, index) => {
+        acc[index] = meal.name || '';
+        return acc;
+      }, {} as Record<number, string>);
+      setDishSearch(initialSearch);
     } else {
       // Reset for new holiday
       setName('');
@@ -60,6 +68,7 @@ export default function HolidayFormModal({
       setDescription('');
       setGuests(1);
       setMenu({ meals: [], products: [] });
+      setDishSearch({});
     }
   }, [holiday, isOpen]);
 
@@ -76,29 +85,45 @@ export default function HolidayFormModal({
     });
   };
 
-  const handleAddDish = (dishId: string) => {
-    const dishToAdd = dishes.find(d => d.id === dishId);
-    if(dishToAdd && !menu.meals.find(m => m.id === dishId)) {
-        setMenu(prev => ({
-            ...prev,
-            meals: [...prev.meals, {...dishToAdd, servings: guests}]
-        }))
+  const handleDishSelect = (index: number, dishName: string) => {
+    const dish = dishes.find(d => d.name.toLowerCase() === dishName.toLowerCase());
+    
+    if (dish) {
+        const newMeals = [...menu.meals];
+        newMeals[index] = {
+            ...dish,
+            servings: newMeals[index]?.servings || guests,
+        };
+        setMenu(prev => ({ ...prev, meals: newMeals}));
+        setOpenDishes(prev => ({...prev, [index]: false}));
+        setDishSearch(prev => ({...prev, [index]: dish.name}));
     }
-    setDishPopoverOpen(false);
+  };
+
+  const handleAddNewDish = () => {
+    onClose();
+    onNewRecipe();
   }
 
-  const handleRemoveMeal = (mealId: string) => {
-    setMenu(prev => ({
-        ...prev,
-        meals: prev.meals.filter(m => m.id !== mealId)
-    }))
-  }
+  const addMenuDish = () => {
+    const newMeal: HolidayMeal = {
+        id: generateId(),
+        name: '',
+        category: 'Uncategorized',
+        servings: guests
+    };
+    setMenu(prev => ({...prev, meals: [...prev.meals, newMeal]}));
+  };
 
-  const handleMealServingsChange = (mealId: string, newServings: number) => {
-    setMenu(prev => ({
-        ...prev,
-        meals: prev.meals.map(m => m.id === mealId ? {...m, servings: newServings} : m)
-    }))
+  const removeMenuDish = (index: number) => {
+    const newMeals = menu.meals.filter((_, i) => i !== index);
+    setMenu(prev => ({...prev, meals: newMeals}));
+  };
+
+  const handleMealServingsChange = (index: number, newServings: number) => {
+    const newMeals = [...menu.meals];
+    newMeals[index].servings = newServings;
+    setMenu(prev => ({...prev, meals: newMeals}));
   }
 
 
@@ -146,52 +171,77 @@ export default function HolidayFormModal({
               </div>
               <div className="grid grid-cols-4 items-start gap-4">
                  <Label className="text-right pt-2">Menu</Label>
-                 <div className='col-span-3 space-y-4'>
-                    <div className='border rounded-md p-4 min-h-[120px] bg-muted/30 space-y-2'>
-                        {menu.meals.length === 0 ? <p className='text-sm text-muted-foreground text-center'>No dishes in menu.</p> :
-                        menu.meals.map(meal => (
-                           <div key={meal.id} className='flex items-center justify-between'>
-                                <span className='text-sm font-medium'>{meal.name}</span>
-                                <div className='flex items-center gap-2'>
-                                    <Label htmlFor={`servings-${meal.id}`} className='text-xs'>Servings:</Label>
-                                    <Input 
-                                        id={`servings-${meal.id}`}
-                                        type="number" 
-                                        min="1" 
-                                        value={meal.servings} 
-                                        onChange={e => handleMealServingsChange(meal.id, Number(e.target.value))}
-                                        className="h-8 w-20"
-                                    />
-                                     <Button type="button" variant="ghost" size="icon" onClick={() => handleRemoveMeal(meal.id)}>
-                                        <Trash2 className="h-4 w-4" />
+                 <div className='col-span-3 space-y-2'>
+                    {menu.meals.map((meal, index) => (
+                        <div key={index} className='flex items-center gap-2'>
+                             <Popover open={openDishes[index]} onOpenChange={(isOpen) => setOpenDishes(prev => ({...prev, [index]: isOpen}))}>
+                                <PopoverTrigger asChild>
+                                    <Button
+                                    variant="outline"
+                                    role="combobox"
+                                    className="w-[200px] justify-between"
+                                    >
+                                    {meal.name || "Select dish..."}
+                                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                                     </Button>
-                                </div>
-                           </div>
-                        ))
-                        }
-                    </div>
-                     <Popover open={dishPopoverOpen} onOpenChange={setDishPopoverOpen}>
-                          <PopoverTrigger asChild>
-                              <Button variant="outline" className="w-full">
-                                <PlusCircle className="mr-2 h-4 w-4"/> Add Dish
-                              </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-full p-0">
-                              <Command>
-                                  <CommandInput placeholder="Search dish..." />
-                                  <CommandList>
-                                    <CommandEmpty>No dish found.</CommandEmpty>
-                                      <CommandGroup>
-                                          {dishes.map((dish) => (
-                                              <CommandItem key={dish.id} value={dish.name} onSelect={() => handleAddDish(dish.id)}>
-                                                  <PlusCircle className="mr-2 h-4 w-4" />{dish.name}
-                                              </CommandItem>
-                                          ))}
-                                      </CommandGroup>
-                                  </CommandList>
-                              </Command>
-                          </PopoverContent>
-                      </Popover>
+                                </PopoverTrigger>
+                                <PopoverContent className="w-[200px] p-0">
+                                    <Command>
+                                        <CommandInput 
+                                            placeholder="Search or add dish..." 
+                                            value={dishSearch[index]}
+                                            onValueChange={(value) => setDishSearch(prev => ({...prev, [index]: value}))}
+                                        />
+                                        <CommandList>
+                                            <CommandEmpty>
+                                                <Button
+                                                    className='w-full'
+                                                    variant='ghost'
+                                                    onClick={handleAddNewDish}
+                                                >
+                                                    Add a new recipe
+                                                </Button>
+                                            </CommandEmpty>
+                                            <CommandGroup>
+                                            {dishes.map((dish) => (
+                                                <CommandItem
+                                                    key={dish.id}
+                                                    value={dish.name}
+                                                    onSelect={(currentValue) => {
+                                                        handleDishSelect(index, currentValue);
+                                                    }}
+                                                >
+                                                <Check
+                                                    className={cn(
+                                                    "mr-2 h-4 w-4",
+                                                    meal.name?.toLowerCase() === dish.name.toLowerCase() ? "opacity-100" : "opacity-0"
+                                                    )}
+                                                />
+                                                {dish.name}
+                                                </CommandItem>
+                                            ))}
+                                            </CommandGroup>
+                                        </CommandList>
+                                    </Command>
+                                </PopoverContent>
+                            </Popover>
+                            <Input 
+                                type="number" 
+                                min="1" 
+                                value={meal.servings} 
+                                onChange={e => handleMealServingsChange(index, Number(e.target.value))}
+                                className="h-10 w-24"
+                                placeholder="Servings"
+                            />
+                            <Button type="button" variant="ghost" size="icon" onClick={() => removeMenuDish(index)}>
+                                <Trash2 className="h-4 w-4" />
+                            </Button>
+                        </div>
+                    ))}
+                    <Button type="button" variant="outline" size="sm" onClick={addMenuDish}>
+                        <PlusCircle className="mr-2 h-4 w-4" />
+                        Add Dish
+                    </Button>
                  </div>
               </div>
             </div>
@@ -206,3 +256,5 @@ export default function HolidayFormModal({
     </>
   );
 }
+
+    
