@@ -227,23 +227,30 @@ export default function Home() {
   
   const handleAddWeek = (copyFromId?: string) => {
     if (weeklyPlans.length >= 8) {
-        alert("Maximum of 8 weeks reached.");
-        return;
+      alert("Maximum of 8 weeks reached.");
+      return;
     }
+  
     const copyFromPlan = weeklyPlans.find(p => p.id === copyFromId);
-    
+  
     let newPlan: WeeklyPlan;
-    if (copyFromPlan && confirm(`Copy the plan from "${copyFromPlan.name}"?`)) {
+    if (copyFromPlan) {
+      if (confirm(`Copy the plan from "${copyFromPlan.name}"?`)) {
         newPlan = structuredClone(copyFromPlan);
         newPlan.id = generateId();
         newPlan.name = `${copyFromPlan.name} (Copy)`;
-    } else {
+      } else {
+        // If user cancels copy, create a new blank week instead
         newPlan = getInitialWeeklyPlan(`Week ${weeklyPlans.length + 1}`);
+      }
+    } else {
+      newPlan = getInitialWeeklyPlan(`Week ${weeklyPlans.length + 1}`);
     }
-
+  
     setWeeklyPlans(prev => [...prev, newPlan]);
     setActiveWeekId(newPlan.id);
   };
+  
 
   const handleDeleteWeek = (weekId: string) => {
     if (weeklyPlans.length <= 1) {
@@ -664,3 +671,5 @@ export default function Home() {
     </DndProvider>
   );
 }
+
+    
