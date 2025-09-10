@@ -14,13 +14,14 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { Meal, Ingredient, Product } from '@/lib/types';
-import { Trash2, PlusCircle } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Trash2, PlusCircle, Upload } from 'lucide-react';
+import { useEffect, useMemo, useState, useRef } from 'react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
 import { cn, generateId } from '@/lib/utils';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { measurementUnits } from '@/lib/types';
+import Image from 'next/image';
 
 
 const conversionFactors: Record<string, Record<string, number>> = {
@@ -51,15 +52,22 @@ export default function RecipeModal({
 }: RecipeModalProps) {
   const [name, setName] = useState('');
   const [category, setCategory] = useState<string>('Uncategorized');
+  const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
+  const [description, setDescription] = useState('');
   const [ingredients, setIngredients] = useState<Partial<Ingredient>[]>([]);
-  const [instructions, setInstructions] = useState('');
+  const [instructions, setInstructions] = useState<string[]>([]);
+  const [link, setLink] = useState('');
+
   const [openProducts, setOpenProducts] = useState<Record<number, boolean>>({});
   const [productSearch, setProductSearch] = useState<Record<number, string>>({});
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (isOpen) {
       setName(meal?.name || '');
       setCategory(meal?.category || 'Uncategorized');
+      setPhotoUrl(meal?.photoUrl);
+      setDescription(meal?.description || '');
       const initialIngredients = meal?.ingredients?.map(ing => ({...ing})) || [{ id: generateId(), name: '', quantity: '', unit: 'g' }];
       setIngredients(initialIngredients);
       const initialSearch = initialIngredients.reduce((acc, ing, index) => {
@@ -67,9 +75,17 @@ export default function RecipeModal({
         return acc;
       }, {} as Record<number, string>);
       setProductSearch(initialSearch);
-      setInstructions(meal?.instructions || '');
+      setInstructions(meal?.instructions || ['']);
+      setLink(meal?.link || '');
     }
   }, [isOpen, meal]);
+
+  const handlePhotoUpload = () => {
+    // For now, we'll just use a random placeholder image.
+    // A real implementation would involve file upload logic.
+    const randomId = Math.floor(Math.random() * 1000);
+    setPhotoUrl(`https://picsum.photos/seed/${randomId}/600/400`);
+  }
 
   const handleIngredientChange = (index: number, field: keyof Ingredient, value: string | number) => {
     const newIngredients = [...ingredients];
@@ -141,6 +157,21 @@ export default function RecipeModal({
     setIngredients(newIngredients);
   };
 
+  const handleInstructionChange = (index: number, value: string) => {
+    const newInstructions = [...instructions];
+    newInstructions[index] = value;
+    setInstructions(newInstructions);
+  };
+
+  const addInstructionStep = () => {
+    setInstructions([...instructions, '']);
+  };
+
+  const removeInstructionStep = (index: number) => {
+    const newInstructions = instructions.filter((_, i) => i !== index);
+    setInstructions(newInstructions);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (name.trim()) {
@@ -148,7 +179,17 @@ export default function RecipeModal({
         ing => ing.name && ing.name.trim() !== '' && ing.quantity !== ''
       ).map(ing => ({...ing, id: ing.id || generateId(), quantity: Number(ing.quantity)} as Ingredient));
 
-      onSave({ name, category, ingredients: finalIngredients, instructions }, meal?.id);
+      const finalInstructions = instructions.filter(step => step.trim() !== '');
+
+      onSave({ 
+        name,
+        category,
+        photoUrl,
+        description,
+        ingredients: finalIngredients,
+        instructions: finalInstructions,
+        link,
+       }, meal?.id);
     }
   };
 
@@ -167,6 +208,25 @@ export default function RecipeModal({
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-6 py-4 max-h-[70vh] overflow-y-auto pr-4">
+            
+            <div className="space-y-2">
+                <Label>Photo</Label>
+                <div className="flex items-center gap-4">
+                    <div className="w-32 h-24 rounded-md bg-muted flex items-center justify-center overflow-hidden">
+                        {photoUrl ? (
+                            <Image src={photoUrl} alt={name} width={128} height={96} className="object-cover" />
+                        ) : (
+                            <span className="text-xs text-muted-foreground">No photo</span>
+                        )}
+                    </div>
+                    <Button type="button" variant="outline" onClick={handlePhotoUpload}>
+                        <Upload className="mr-2 h-4 w-4" />
+                        Upload Photo
+                    </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">Click upload for a random placeholder image.</p>
+            </div>
+
             <div className="grid grid-cols-4 items-center gap-4">
               <Label htmlFor="recipe-name" className="text-right">
                 Name
@@ -195,6 +255,11 @@ export default function RecipeModal({
               </select>
             </div>
             
+            <div className="grid grid-cols-4 items-start gap-4">
+                <Label htmlFor="description" className="text-right pt-2">Description</Label>
+                <Textarea id="description" value={description} onChange={e => setDescription(e.target.value)} className="col-span-3" placeholder="A short description of the dish..."/>
+            </div>
+
             <div className="grid grid-cols-4 items-start gap-4">
               <Label className="text-right pt-2">Ingredients</Label>
               <div className="col-span-3 space-y-2">
@@ -291,18 +356,36 @@ export default function RecipeModal({
             </div>
 
             <div className="grid grid-cols-4 items-start gap-4">
-              <Label htmlFor="instructions" className="text-right pt-2">
+              <Label className="text-right pt-2">
                 Instructions
               </Label>
-              <Textarea
-                id="instructions"
-                value={instructions}
-                onChange={e => setInstructions(e.target.value)}
-                className="col-span-3"
-                placeholder="Describe the cooking steps..."
-                rows={8}
-              />
+              <div className="col-span-3 space-y-2">
+                {instructions.map((step, index) => (
+                    <div key={index} className="flex items-start gap-2">
+                        <span className="font-semibold pt-2">{index + 1}.</span>
+                        <Textarea
+                            value={step}
+                            onChange={e => handleInstructionChange(index, e.target.value)}
+                            placeholder={`Step ${index + 1}`}
+                            rows={2}
+                        />
+                        <Button type="button" variant="ghost" size="icon" onClick={() => removeInstructionStep(index)}>
+                            <Trash2 className="h-4 w-4" />
+                        </Button>
+                    </div>
+                ))}
+                 <Button type="button" variant="outline" size="sm" onClick={addInstructionStep}>
+                    <PlusCircle className="mr-2 h-4 w-4" />
+                    Add Step
+                </Button>
+              </div>
             </div>
+
+            <div className="grid grid-cols-4 items-center gap-4">
+                <Label htmlFor="link" className="text-right">Link</Label>
+                <Input id="link" value={link} onChange={e => setLink(e.target.value)} className="col-span-3" placeholder="https://example.com/recipe"/>
+            </div>
+
           </div>
           <DialogFooter className="pt-4">
             <Button type="button" variant="outline" onClick={onClose}>

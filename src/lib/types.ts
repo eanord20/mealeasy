@@ -28,8 +28,11 @@ export interface Meal {
   id: string;
   name: string;
   category: string;
+  photoUrl?: string;
+  description?: string;
   ingredients?: Ingredient[];
-  instructions?: string;
+  instructions?: string[];
+  link?: string;
 }
 
 export interface MealSlot {
