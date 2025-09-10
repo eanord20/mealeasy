@@ -225,7 +225,7 @@ export default function Home() {
     setWeeklyPlans(prevPlans => prevPlans.map(p => p.id === plan.id ? plan : p));
   };
   
-  const handleAddWeek = useCallback((copyFromId?: string) => {
+  const handleAddWeek = (copyFromId?: string) => {
     if (weeklyPlans.length >= 8) {
         alert("Maximum of 8 weeks reached.");
         return;
@@ -243,9 +243,9 @@ export default function Home() {
 
     setWeeklyPlans(prev => [...prev, newPlan]);
     setActiveWeekId(newPlan.id);
-  }, [weeklyPlans]);
+  };
 
-  const handleDeleteWeek = useCallback((weekId: string) => {
+  const handleDeleteWeek = (weekId: string) => {
     if (weeklyPlans.length <= 1) {
         alert("You must have at least one week.");
         return;
@@ -259,7 +259,7 @@ export default function Home() {
             return newPlans;
         });
     }
-  }, [weeklyPlans, activeWeekId]);
+  };
 
   const handleRenameWeek = (week: WeeklyPlan, newName: string) => {
     const renamedPlan = { ...week, name: newName };
@@ -664,5 +664,3 @@ export default function Home() {
     </DndProvider>
   );
 }
-
-    
