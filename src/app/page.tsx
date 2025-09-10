@@ -17,7 +17,7 @@ import SettingsModal from '@/components/layout/settings-modal';
 import AboutModal from '@/components/layout/about-modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, BarChart2, Utensils, List, Share2, MoreVertical, User, Settings, Info, Apple, PlusCircle, Copy, Trash2, Edit } from 'lucide-react';
+import { ShoppingCart, BarChart2, Utensils, List, Share2, MoreVertical, User, Settings, Info, Apple, PlusCircle, Copy, Trash2, Edit, PartyPopper } from 'lucide-react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { dishCategories as initialDishCategories, productCategories as initialProductCategories } from '@/lib/types';
@@ -399,20 +399,22 @@ export default function Home() {
         <Header onOpenAiSuggest={() => setIsAiSheetOpen(true)} />
         <main className="flex-grow p-4 md:p-6 lg:p-8">
           <Tabs value={activeWeekId} onValueChange={setActiveWeekId} className="w-full">
-            <div className="flex justify-center items-center relative mb-4">
-                <TabsList className="grid w-full grid-cols-4 md:w-1/2 lg:w-1/3">
+            <div className="flex justify-between items-center relative mb-4">
+                <Button variant="outline" disabled>
+                    <PartyPopper />
+                    Holidays
+                </Button>
+                <TabsList className="grid w-full grid-cols-4 md:w-1/2 lg:w-1/3 absolute left-1/2 -translate-x-1/2">
                   {weeklyPlans.map((plan) => (
                     <TabsTrigger key={plan.id} value={plan.id}>
                         {plan.name}
                     </TabsTrigger>
                   ))}
                 </TabsList>
-                <div className="absolute right-0">
-                    <Button variant="outline" disabled>
-                        <Share2 />
-                        Share
-                    </Button>
-                </div>
+                <Button variant="outline" disabled>
+                    <Share2 />
+                    Share
+                </Button>
             </div>
             {weeklyPlans.map(plan => (
               <TabsContent key={plan.id} value={plan.id}>
