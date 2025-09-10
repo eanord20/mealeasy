@@ -110,7 +110,7 @@ export default function ProductListModal({ isOpen, onClose, products, onSave, on
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="sm:max-w-[625px]">
         <DialogHeader className='flex-row justify-between items-center'>
           <DialogTitle>Product List</DialogTitle>
           <Button onClick={() => {onClose(); onOpenCategoryManager();}} variant="outline" size="sm">
@@ -118,47 +118,45 @@ export default function ProductListModal({ isOpen, onClose, products, onSave, on
             Manage Categories
           </Button>
         </DialogHeader>
-        <div className="mt-4">
+        <div className="space-y-4 max-h-[70vh] overflow-y-auto pr-4">
             {!showForm && (
                  <Button onClick={() => setShowForm(true)}><PlusCircle className="mr-2" /> Add New Product</Button>
             )}
             {showForm && <ProductForm onSave={handleSave} onCancel={() => {setShowForm(false); setEditingProduct(null)}} product={editingProduct} productCategories={productCategories}/>}
             
-            <ScrollArea className="h-[60vh] mt-4">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Category</TableHead>
-                        <TableHead>Default Unit</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                    {userDefinedProducts.map(product => (
-                        <TableRow key={product.id}>
-                            <TableCell className="font-medium">{product.name}</TableCell>
-                            <TableCell>{product.category}</TableCell>
-                            <TableCell>{product.unit}</TableCell>
-                            <TableCell className="text-right">
-                                <Button variant="ghost" size="icon" onClick={() => { setEditingProduct(product); setShowForm(true); }}>
-                                    <Edit className="h-4 w-4"/>
-                                </Button>
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Default Unit</TableHead>
+                    <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                {userDefinedProducts.map(product => (
+                    <TableRow key={product.id}>
+                        <TableCell className="font-medium">{product.name}</TableCell>
+                        <TableCell>{product.category}</TableCell>
+                        <TableCell>{product.unit}</TableCell>
+                        <TableCell className="text-right">
+                            <Button variant="ghost" size="icon" onClick={() => { setEditingProduct(product); setShowForm(true); }}>
+                                <Edit className="h-4 w-4"/>
+                            </Button>
 
-                                <Button variant="ghost" size="icon" onClick={() => onDelete(product.id)}>
-                                    <Trash2 className="h-4 w-4"/>
-                                </Button>
-                            </TableCell>
-                        </TableRow>
-                    ))}
-                     {userDefinedProducts.length === 0 && (
-                        <TableRow>
-                            <TableCell colSpan={4} className="text-center text-muted-foreground">You haven't added any custom products yet.</TableCell>
-                        </TableRow>
-                    )}
-                    </TableBody>
-                </Table>
-            </ScrollArea>
+                            <Button variant="ghost" size="icon" onClick={() => onDelete(product.id)}>
+                                <Trash2 className="h-4 w-4"/>
+                            </Button>
+                        </TableCell>
+                    </TableRow>
+                ))}
+                    {userDefinedProducts.length === 0 && (
+                    <TableRow>
+                        <TableCell colSpan={4} className="text-center text-muted-foreground">You haven't added any custom products yet.</TableCell>
+                    </TableRow>
+                )}
+                </TableBody>
+            </Table>
         </div>
         <DialogFooter>
           <DialogClose asChild>
