@@ -25,6 +25,7 @@ import {
     TableHeader,
     TableRow,
   } from "@/components/ui/table"
+import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from '../ui/select';
 
 interface ProductFormProps {
     product?: Product | null;
@@ -52,23 +53,29 @@ function ProductForm({ product, onSave, onCancel, productCategories }: ProductFo
     return (
         <form onSubmit={handleSubmit} className="space-y-4 p-4 border rounded-md bg-muted/50">
             <h3 className="font-semibold">{product ? 'Edit Product' : 'Add New Product'}</h3>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                     <Label htmlFor="product-name">Name</Label>
                     <Input id="product-name" value={name} onChange={e => setName(e.target.value)} required />
                 </div>
-                <div>
-                    <Label htmlFor="product-category">Category</Label>
-                    <select id="product-category" value={category} onChange={e => setCategory(e.target.value)} className="w-full border border-input rounded-md px-2 py-2 text-sm bg-background">
-                        {productCategories.map(cat => <option key={cat} value={cat}>{cat}</option>)}
-                    </select>
-                </div>
-                <div>
+                 <div>
                     <Label htmlFor="product-unit">Unit</Label>
-                    <select id="product-unit" value={unit} onChange={e => setUnit(e.target.value)} className="w-full border border-input rounded-md px-2 py-2 text-sm bg-background">
-                        {measurementUnits.map(u => <option key={u} value={u}>{u}</option>)}
-                    </select>
+                    <Select value={unit} onValueChange={setUnit}>
+                        <SelectTrigger><SelectValue/></SelectTrigger>
+                        <SelectContent>
+                            {measurementUnits.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
+                        </SelectContent>
+                    </Select>
                 </div>
+            </div>
+            <div>
+                <Label htmlFor="product-category">Category</Label>
+                <Select value={category} onValueChange={setCategory}>
+                    <SelectTrigger><SelectValue/></SelectTrigger>
+                    <SelectContent>
+                        {productCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                    </SelectContent>
+                </Select>
             </div>
             <div className="flex justify-end gap-2">
                 <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
@@ -137,6 +144,7 @@ export default function ProductListModal({ isOpen, onClose, products, onSave, on
                                 <Button variant="ghost" size="icon" onClick={() => { setEditingProduct(product); setShowForm(true); }}>
                                     <Edit className="h-4 w-4"/>
                                 </Button>
+
                                 <Button variant="ghost" size="icon" onClick={() => onDelete(product.id)}>
                                     <Trash2 className="h-4 w-4"/>
                                 </Button>
