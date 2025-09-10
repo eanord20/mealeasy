@@ -56,6 +56,7 @@ export default function RecipeModal({
   const [category, setCategory] = useState<string>('Uncategorized');
   const [photoUrl, setPhotoUrl] = useState<string | undefined>(undefined);
   const [description, setDescription] = useState('');
+  const [servings, setServings] = useState<number | undefined>();
   const [ingredients, setIngredients] = useState<Partial<Ingredient>[]>([]);
   const [instructions, setInstructions] = useState<string[]>(['']);
   const [link, setLink] = useState('');
@@ -71,6 +72,7 @@ export default function RecipeModal({
       setCategory(meal?.category || 'Uncategorized');
       setPhotoUrl(meal?.photoUrl);
       setDescription(meal?.description || '');
+      setServings(meal?.servings);
       const initialIngredients = meal?.ingredients?.map(ing => ({...ing})) || [{ id: generateId(), name: '', quantity: '', unit: 'g' }];
       setIngredients(initialIngredients);
       const initialSearch = initialIngredients.reduce((acc, ing, index) => {
@@ -189,6 +191,7 @@ export default function RecipeModal({
         category,
         photoUrl,
         description,
+        servings,
         ingredients: finalIngredients,
         instructions: finalInstructions,
         link,
@@ -200,6 +203,9 @@ export default function RecipeModal({
     let text = `${name}\n\n`;
     if (description) {
       text += `${description}\n\n`;
+    }
+    if (servings) {
+      text += `Servings: ${servings}\n\n`;
     }
     if (ingredients.length > 0) {
       text += 'Ingredients:\n';
@@ -271,6 +277,7 @@ export default function RecipeModal({
                     <h1>${name}</h1>
                     ${photoUrl ? `<img src="${photoUrl}" alt="${name}" />` : ''}
                     ${description ? `<p>${description.replace(/\n/g, '<br>')}</p>` : ''}
+                    ${servings ? `<p><strong>Servings:</strong> ${servings}</p>` : ''}
                     
                     ${ingredients.length > 0 ? `
                         <h2>Ingredients</h2>
@@ -362,6 +369,21 @@ export default function RecipeModal({
             <div className="grid grid-cols-4 items-start gap-4">
                 <Label htmlFor="description" className="text-right pt-2">Description</Label>
                 <Textarea id="description" value={description} onChange={e => setDescription(e.target.value)} className="col-span-3" placeholder="A short description of the dish..."/>
+            </div>
+
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="recipe-servings" className="text-right">
+                Servings
+              </Label>
+              <Input
+                id="recipe-servings"
+                type="number"
+                value={servings || ''}
+                onChange={e => setServings(e.target.value ? parseInt(e.target.value, 10) : undefined)}
+                className="col-span-3"
+                placeholder="e.g., 4"
+                min="1"
+              />
             </div>
 
             <div className="grid grid-cols-4 items-start gap-4">
