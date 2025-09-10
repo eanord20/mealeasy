@@ -14,7 +14,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { Ingredient, WeeklyPlan, DayMeals, MealType, Day } from '@/lib/types';
 import { Download, Copy, PlusCircle, Trash2, Share2 } from 'lucide-react';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarIcon } from 'lucide-react';
 import { Calendar } from '@/components/ui/calendar';
@@ -321,3 +321,5 @@ export default function ShoppingListModal({
     </Dialog>
   );
 }
+
+    
