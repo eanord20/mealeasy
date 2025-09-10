@@ -20,7 +20,6 @@ import { cn, generateId } from '@/lib/utils';
 import { Label } from '../ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { ScrollArea } from '../ui/scroll-area';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Input } from '../ui/input';
 
 
@@ -227,159 +226,141 @@ export default function MealModal({
             </DialogDescription>
           </DialogHeader>
 
-          <Tabs defaultValue="meals" className="w-full mt-4">
-            <TabsList className="grid w-full grid-cols-2">
-                <TabsTrigger value="meals">Meals</TabsTrigger>
-                <TabsTrigger value="products">Products</TabsTrigger>
-            </TabsList>
-            <TabsContent value="meals">
-                <div className="space-y-4 py-4">
-                    <div>
-                        <Label>Current Meals</Label>
-                        <ScrollArea className="h-32 border rounded-md p-2 bg-muted/50">
-                            {currentMeals.length > 0 ? (
-                                currentMeals.map((meal, index) => (
-                                    <div key={`${meal.id}-${index}`} className="flex items-center justify-between p-1 rounded-md hover:bg-accent/50 group">
-                                        <span>{meal.name}</span>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => handleRemoveDish(meal.id)}>
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                ))
-                            ) : (
-                                <p className="text-sm text-muted-foreground text-center py-4">No meals added yet.</p>
-                            )}
-                        </ScrollArea>
-                    </div>
+          <div className="space-y-4 py-4">
+              <div>
+                  <Label>Current Items</Label>
+                  <ScrollArea className="h-40 border rounded-md p-2 bg-muted/50">
+                      {currentMeals.length === 0 && currentProducts.length === 0 ? (
+                          <p className="text-sm text-muted-foreground text-center py-4">No items added yet.</p>
+                      ) : (
+                          <>
+                              {currentMeals.map((meal, index) => (
+                                  <div key={`meal-${meal.id}-${index}`} className="flex items-center justify-between p-1 rounded-md hover:bg-accent/50 group">
+                                      <span>{meal.name}</span>
+                                      <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => handleRemoveDish(meal.id)}>
+                                          <Trash2 className="h-4 w-4" />
+                                      </Button>
+                                  </div>
+                              ))}
+                              {currentProducts.map((prod, index) => (
+                                  <div key={`prod-${prod.id}-${index}`} className="flex items-center justify-between p-1 rounded-md hover:bg-accent/50 group">
+                                      <span>{prod.name} ({prod.quantity} {prod.unit})</span>
+                                      <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => handleRemoveProduct(index)}>
+                                          <Trash2 className="h-4 w-4" />
+                                      </Button>
+                                  </div>
+                              ))}
+                          </>
+                      )}
+                  </ScrollArea>
+              </div>
 
-                    <div className="space-y-2 p-4 border rounded-md">
-                        <h4 className="font-medium">Add New Dish</h4>
-                        <div className="flex items-center gap-4">
-                            <Label htmlFor="category" className="w-20 text-right">Category</Label>
-                            <Select value={selectedDishCategory} onValueChange={setSelectedDishCategory}>
-                                <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Categories</SelectItem>
-                                    {uniqueDishCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                                </SelectContent>
-                            </Select>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <Label htmlFor="name" className="w-20 text-right">Dish</Label>
-                            <Popover open={dishPopoverOpen} onOpenChange={setDishPopoverOpen}>
-                                <PopoverTrigger asChild>
-                                    <Button variant="outline" role="combobox" aria-expanded={dishPopoverOpen} className="w-full justify-between" disabled={filteredDishes.length === 0}>
-                                        Select dish... <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                    </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-[300px] p-0">
-                                    <Command>
-                                        <CommandInput placeholder="Search dish..." />
-                                        <CommandList><CommandEmpty>No dish found.</CommandEmpty>
-                                            <CommandGroup>
-                                                {filteredDishes.map((dish) => (
-                                                    <CommandItem key={dish.id} value={dish.name} onSelect={() => handleAddDish(dish.id)}>
-                                                        <PlusCircle className="mr-2 h-4 w-4" />{dish.name}
-                                                    </CommandItem>
-                                                ))}
-                                            </CommandGroup>
-                                        </CommandList>
-                                    </Command>
-                                </PopoverContent>
-                            </Popover>
-                        </div>
-                        <div className="flex justify-end">
-                            <Button type="button" variant="link" onClick={onNewRecipe}>
-                                <PlusCircle className="mr-2 h-4 w-4" /> New Recipe
-                            </Button>
-                        </div>
-                    </div>
-                </div>
-            </TabsContent>
-            <TabsContent value="products">
-            <div className="space-y-4 py-4">
-                    <div>
-                        <Label>Current Products</Label>
-                        <ScrollArea className="h-32 border rounded-md p-2 bg-muted/50">
-                            {currentProducts.length > 0 ? (
-                                currentProducts.map((prod, index) => (
-                                    <div key={`${prod.id}-${index}`} className="flex items-center justify-between p-1 rounded-md hover:bg-accent/50 group">
-                                        <span>{prod.name} ({prod.quantity} {prod.unit})</span>
-                                        <Button variant="ghost" size="icon" className="h-6 w-6 opacity-0 group-hover:opacity-100" onClick={() => handleRemoveProduct(index)}>
-                                            <Trash2 className="h-4 w-4" />
-                                        </Button>
-                                    </div>
-                                ))
-                            ) : (
-                                <p className="text-sm text-muted-foreground text-center py-4">No products added yet.</p>
-                            )}
-                        </ScrollArea>
-                    </div>
+              <div className="space-y-2 p-4 border rounded-md">
+                  <h4 className="font-medium">Add New Dish</h4>
+                  <div className="flex items-center gap-4">
+                      <Label htmlFor="category" className="w-20 text-right">Category</Label>
+                      <Select value={selectedDishCategory} onValueChange={setSelectedDishCategory}>
+                          <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                          <SelectContent>
+                              <SelectItem value="all">All Categories</SelectItem>
+                              {uniqueDishCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                          </SelectContent>
+                      </Select>
+                  </div>
+                  <div className="flex items-center gap-4">
+                      <Label htmlFor="name" className="w-20 text-right">Dish</Label>
+                      <Popover open={dishPopoverOpen} onOpenChange={setDishPopoverOpen}>
+                          <PopoverTrigger asChild>
+                              <Button variant="outline" role="combobox" aria-expanded={dishPopoverOpen} className="w-full justify-between" disabled={filteredDishes.length === 0}>
+                                  Select dish... <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                              </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-[300px] p-0">
+                              <Command>
+                                  <CommandInput placeholder="Search dish..." />
+                                  <CommandList><CommandEmpty>No dish found.</CommandEmpty>
+                                      <CommandGroup>
+                                          {filteredDishes.map((dish) => (
+                                              <CommandItem key={dish.id} value={dish.name} onSelect={() => handleAddDish(dish.id)}>
+                                                  <PlusCircle className="mr-2 h-4 w-4" />{dish.name}
+                                              </CommandItem>
+                                          ))}
+                                      </CommandGroup>
+                                  </CommandList>
+                              </Command>
+                          </PopoverContent>
+                      </Popover>
+                  </div>
+                  <div className="flex justify-end">
+                      <Button type="button" variant="link" onClick={onNewRecipe}>
+                          <PlusCircle className="mr-2 h-4 w-4" /> New Recipe
+                      </Button>
+                  </div>
+              </div>
 
-                    {!showNewProductForm && (
-                        <div className="space-y-2 p-4 border rounded-md">
-                            <h4 className="font-medium">Add New Product</h4>
-                            <div className="flex items-center gap-4">
-                                <Label htmlFor="product-category" className="w-20 text-right">Category</Label>
-                                <Select value={selectedProductCategory} onValueChange={setSelectedProductCategory}>
-                                    <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
-                                    <SelectContent>
-                                        <SelectItem value="all">All Categories</SelectItem>
-                                        {productCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
-                                    </SelectContent>
-                                </Select>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <Label htmlFor="product" className="w-20 text-right">Product</Label>
-                                <Popover open={productPopoverOpen} onOpenChange={setProductPopoverOpen}>
-                                    <PopoverTrigger asChild>
-                                        <Button variant="outline" role="combobox" aria-expanded={productPopoverOpen} className="w-full justify-between" disabled={filteredProducts.length === 0}>
-                                            {selectedProduct ? selectedProduct.name : "Select product..."}
-                                            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
-                                        </Button>
-                                    </PopoverTrigger>
-                                    <PopoverContent className="w-[300px] p-0">
-                                        <Command>
-                                            <CommandInput placeholder="Search product..." />
-                                            <CommandList><CommandEmpty>No product found.</CommandEmpty>
-                                                <CommandGroup>
-                                                    {filteredProducts.map((product) => (
-                                                        <CommandItem key={product.id} value={product.name} onSelect={() => { setSelectedProductId(product.id); setProductPopoverOpen(false); }}>
-                                                            <Check className={cn("mr-2 h-4 w-4", selectedProductId === product.id ? "opacity-100" : "opacity-0")} />
-                                                            {product.name}
-                                                        </CommandItem>
-                                                    ))}
-                                                </CommandGroup>
-                                            </CommandList>
-                                        </Command>
-                                    </PopoverContent>
-                                </Popover>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <Label htmlFor="quantity" className='w-20 text-right'>Quantity</Label>
-                                <Input id="quantity" type="number" min="0" value={quantity} onChange={e => setQuantity(Math.max(0, Number(e.target.value)))} className='flex-1' />
-                                <Input id="unit" value={unit} onChange={e => setUnit(e.target.value)} className='w-24' />
-                            </div>
-                            <div className="flex justify-end gap-2">
-                                <Button type="button" variant="link" onClick={() => setShowNewProductForm(true)}>
-                                    <PlusCircle className="mr-2 h-4 w-4" /> New Product
-                                </Button>
-                                <Button type="button" onClick={handleAddProduct} disabled={!selectedProduct || !quantity}>
-                                    <PlusCircle className="mr-2 h-4 w-4" /> Add to List
-                                </Button>
-                            </div>
-                        </div>
-                    )}
-                     {showNewProductForm && (
-                        <NewProductForm 
-                            onSave={handleSaveNewProduct} 
-                            onCancel={() => setShowNewProductForm(false)}
-                            productCategories={productCategories}
-                        />
-                    )}
-                </div>
-            </TabsContent>
-          </Tabs>
+              {!showNewProductForm && (
+                  <div className="space-y-2 p-4 border rounded-md">
+                      <h4 className="font-medium">Add New Product</h4>
+                      <div className="flex items-center gap-4">
+                          <Label htmlFor="product-category" className="w-20 text-right">Category</Label>
+                          <Select value={selectedProductCategory} onValueChange={setSelectedProductCategory}>
+                              <SelectTrigger><SelectValue placeholder="Select a category" /></SelectTrigger>
+                              <SelectContent>
+                                  <SelectItem value="all">All Categories</SelectItem>
+                                  {productCategories.map(cat => <SelectItem key={cat} value={cat}>{cat}</SelectItem>)}
+                              </SelectContent>
+                          </Select>
+                      </div>
+                      <div className="flex items-center gap-4">
+                          <Label htmlFor="product" className="w-20 text-right">Product</Label>
+                          <Popover open={productPopoverOpen} onOpenChange={setProductPopoverOpen}>
+                              <PopoverTrigger asChild>
+                                  <Button variant="outline" role="combobox" aria-expanded={productPopoverOpen} className="w-full justify-between" disabled={filteredProducts.length === 0}>
+                                      {selectedProduct ? selectedProduct.name : "Select product..."}
+                                      <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                                  </Button>
+                              </PopoverTrigger>
+                              <PopoverContent className="w-[300px] p-0">
+                                  <Command>
+                                      <CommandInput placeholder="Search product..." />
+                                      <CommandList><CommandEmpty>No product found.</CommandEmpty>
+                                          <CommandGroup>
+                                              {filteredProducts.map((product) => (
+                                                  <CommandItem key={product.id} value={product.name} onSelect={() => { setSelectedProductId(product.id); setProductPopoverOpen(false); }}>
+                                                      <Check className={cn("mr-2 h-4 w-4", selectedProductId === product.id ? "opacity-100" : "opacity-0")} />
+                                                      {product.name}
+                                                  </CommandItem>
+                                              ))}
+                                          </CommandGroup>
+                                      </CommandList>
+                                  </Command>
+                              </PopoverContent>
+                          </Popover>
+                      </div>
+                      <div className="flex items-center gap-4">
+                          <Label htmlFor="quantity" className='w-20 text-right'>Quantity</Label>
+                          <Input id="quantity" type="number" min="0" value={quantity} onChange={e => setQuantity(Math.max(0, Number(e.target.value)))} className='flex-1' />
+                          <Input id="unit" value={unit} onChange={e => setUnit(e.target.value)} className='w-24' />
+                      </div>
+                      <div className="flex justify-end gap-2">
+                          <Button type="button" variant="link" onClick={() => setShowNewProductForm(true)}>
+                              <PlusCircle className="mr-2 h-4 w-4" /> New Product
+                          </Button>
+                          <Button type="button" onClick={handleAddProduct} disabled={!selectedProduct || !quantity}>
+                              <PlusCircle className="mr-2 h-4 w-4" /> Add to List
+                          </Button>
+                      </div>
+                  </div>
+              )}
+               {showNewProductForm && (
+                  <NewProductForm 
+                      onSave={handleSaveNewProduct} 
+                      onCancel={() => setShowNewProductForm(false)}
+                      productCategories={productCategories}
+                  />
+              )}
+          </div>
+          
 
           <DialogFooter>
             <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
