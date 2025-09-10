@@ -552,6 +552,8 @@ export default function Home() {
           onClose={() => setShoppingListModalOpen(false)}
           weeklyPlan={weeklyPlan}
           mealTypes={initialMealTypes}
+          holidays={holidays}
+          dishes={uniqueDishes}
         />
         <DishMenuModal
             isOpen={dishMenuModalOpen}

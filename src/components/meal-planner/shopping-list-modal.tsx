@@ -12,8 +12,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Ingredient, WeeklyPlan, DayMeals, MealType, Day } from '@/lib/types';
-import { Download, Copy, PlusCircle, Trash2, Share2 } from 'lucide-react';
+import { Ingredient, WeeklyPlan, DayMeals, MealType, Day, Holiday, Meal, Product } from '@/lib/types';
+import { Download, Copy, PlusCircle, Trash2, Share2, Printer, X } from 'lucide-react';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarIcon } from 'lucide-react';
@@ -22,6 +22,7 @@ import { DateRange } from 'react-day-picker';
 import { addDays, format, getDay, startOfWeek, endOfWeek } from 'date-fns';
 import { cn, generateId } from '@/lib/utils';
 import { Input } from '../ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
 
 const daysOfWeek: Day[] = [
     'Monday',
@@ -40,11 +41,17 @@ const conversionFactors: Record<string, Record<string, number>> = {
     'l': { 'ml': 1000 },
   };
 
+interface ShoppingListItem extends Ingredient {
+  note?: string;
+}
+
 interface ShoppingListModalProps {
   isOpen: boolean;
   onClose: () => void;
   weeklyPlan?: WeeklyPlan;
   mealTypes: MealType[];
+  holidays: Holiday[];
+  dishes: Meal[];
 }
 
 export default function ShoppingListModal({
@@ -52,75 +59,99 @@ export default function ShoppingListModal({
   onClose,
   weeklyPlan,
   mealTypes,
+  holidays,
+  dishes,
 }: ShoppingListModalProps) {
-  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [ingredients, setIngredients] = useState<ShoppingListItem[]>([]);
   const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({});
   const { toast } = useToast();
+  
+  const [generationSource, setGenerationSource] = useState<'date' | 'holiday'>('date');
+  const [selectedHolidayId, setSelectedHolidayId] = useState<string | null>(null);
   const [dateRange, setDateRange] = useState<DateRange | undefined>({
     from: startOfWeek(new Date(), { weekStartsOn: 1 }),
     to: endOfWeek(new Date(), { weekStartsOn: 1 }),
   });
   
   const generateList = useCallback(() => {
-    if (!weeklyPlan) return;
+    const ingredientsMap = new Map<string, ShoppingListItem>();
 
-    const ingredientsMap = new Map<string, Ingredient>();
-    
-    let daysToInclude: Day[] = daysOfWeek;
-
-    if (dateRange?.from) {
-        const fromDayIndex = (getDay(dateRange.from) + 6) % 7; // Monday is 0
-        const toDay = dateRange.to || dateRange.from;
-        const toDayIndex = (getDay(toDay) + 6) % 7;
-        daysToInclude = daysOfWeek.slice(fromDayIndex, toDayIndex + 1);
-    }
-
-
-    const processMeal = (meal: any) => {
-        if (meal && meal.ingredients) {
-            meal.ingredients.forEach((ing: Ingredient) => {
-              const key = `${ing.name.toLowerCase()}_${ing.unit}`;
-              if (ingredientsMap.has(key)) {
+    const processIngredients = (ingredients: Ingredient[], note?: string) => {
+        ingredients.forEach((ing: Ingredient) => {
+            const key = `${ing.name.toLowerCase()}_${ing.unit}`;
+            if (ingredientsMap.has(key)) {
                 const existing = ingredientsMap.get(key)!;
                 existing.quantity = (Number(existing.quantity) || 0) + (Number(ing.quantity) || 0);
-              } else {
-                ingredientsMap.set(key, { ...ing, id: ing.id || generateId() });
-              }
-            });
-        }
-    }
-
-    const processProduct = (product: any) => {
-        const key = `${product.name.toLowerCase()}_${product.unit}`;
-        if (ingredientsMap.has(key)) {
-            const existing = ingredientsMap.get(key)!;
-            existing.quantity = (Number(existing.quantity) || 0) + (Number(product.quantity) || 0);
-        } else {
-            ingredientsMap.set(key, {
-                id: product.id || generateId(),
-                name: product.name,
-                quantity: product.quantity,
-                unit: product.unit,
-            });
-        }
-    }
-
-    daysToInclude.forEach(dayName => {
-        const dayPlan: DayMeals = weeklyPlan.days[dayName];
-        if (dayPlan) {
-            mealTypes.forEach(mealType => {
-                const mealSlot = dayPlan[mealType];
-                if (mealSlot) {
-                    mealSlot.meals.forEach(processMeal);
-                    mealSlot.products.forEach(processProduct);
+                if (note && !existing.note?.includes(note)) {
+                    existing.note = existing.note ? `${existing.note}, ${note}` : note;
                 }
-            })
+            } else {
+                ingredientsMap.set(key, { ...ing, id: ing.id || generateId(), note });
+            }
+        });
+    }
+
+    if (generationSource === 'date' && weeklyPlan) {
+        let daysToInclude: Day[] = daysOfWeek;
+
+        if (dateRange?.from) {
+            const fromDayIndex = (getDay(dateRange.from) + 6) % 7; // Monday is 0
+            const toDay = dateRange.to || dateRange.from;
+            const toDayIndex = (getDay(toDay) + 6) % 7;
+            daysToInclude = daysOfWeek.slice(fromDayIndex, toDayIndex + 1);
         }
-    });
+
+        daysToInclude.forEach(dayName => {
+            const dayPlan: DayMeals = weeklyPlan.days[dayName];
+            if (dayPlan) {
+                mealTypes.forEach(mealType => {
+                    const mealSlot = dayPlan[mealType];
+                    if (mealSlot) {
+                        const mealIngredients = mealSlot.meals.flatMap(m => m.ingredients || []);
+                        const productIngredients = mealSlot.products.map(p => ({
+                            id: p.id,
+                            name: p.name,
+                            quantity: p.quantity,
+                            unit: p.unit
+                        }));
+                        processIngredients(mealIngredients);
+                        processIngredients(productIngredients);
+                    }
+                })
+            }
+        });
+    } else if (generationSource === 'holiday' && selectedHolidayId) {
+        const holiday = holidays.find(h => h.id === selectedHolidayId);
+        if (!holiday) return;
+
+        const holidayNote = `for ${holiday.name}`;
+
+        // Process products from holiday menu
+        const productIngredients: Ingredient[] = holiday.menu.products.map(p => ({
+            id: p.id,
+            name: p.name,
+            quantity: p.quantity,
+            unit: p.unit,
+        }));
+        processIngredients(productIngredients, holidayNote);
+
+        // Process ingredients from dishes, scaling them
+        holiday.menu.meals.forEach(holidayMeal => {
+            const originalDish = dishes.find(d => d.id === holidayMeal.id);
+            if (!originalDish || !originalDish.ingredients || !originalDish.servings) return;
+            
+            const scalingFactor = holidayMeal.servings / originalDish.servings;
+            const scaledIngredients = originalDish.ingredients.map(ing => ({
+                ...ing,
+                quantity: Number(ing.quantity) * scalingFactor,
+            }));
+            processIngredients(scaledIngredients, holidayNote);
+        });
+    }
 
     const sortedIngredients = Array.from(ingredientsMap.values()).sort((a, b) => a.name.localeCompare(b.name));
     setIngredients(sortedIngredients);
-  }, [weeklyPlan, dateRange, mealTypes]);
+  }, [weeklyPlan, dateRange, mealTypes, generationSource, selectedHolidayId, holidays, dishes]);
   
   useEffect(() => {
     if(isOpen) {
@@ -128,6 +159,10 @@ export default function ShoppingListModal({
         setCheckedItems({});
     }
   }, [isOpen, generateList]);
+
+  useEffect(() => {
+    generateList();
+  }, [dateRange, selectedHolidayId, generationSource, generateList]);
 
   const handleCheckedChange = (id: string) => {
     setCheckedItems(prev => ({ ...prev, [id]: !prev[id] }));
@@ -167,21 +202,24 @@ export default function ShoppingListModal({
   }
   
   const generateTextContent = () => {
-    return ingredients.map(ing => `- ${ing.name} (${ing.quantity} ${ing.unit})`).join('\n');
+    return ingredients.map(ing => `- ${ing.name} (${ing.quantity} ${ing.unit}) ${ing.note ? `(${ing.note})` : ''}`).join('\n');
   };
-
-  const downloadShoppingList = () => {
+  
+  const handlePrint = () => {
     const content = generateTextContent();
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'shopping-list.txt';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    toast({ title: 'Success', description: 'Shopping list downloaded.' });
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+      const listHtml = ingredients.map(ing => `<li><input type="checkbox" /> ${ing.name} (${ing.quantity} ${ing.unit}) ${ing.note ? `<i style="opacity: 0.7">(${ing.note})</i>` : ''}</li>`).join('');
+      const html = `
+        <html>
+          <head><title>Shopping List</title><style>body { font-family: sans-serif; } ul { list-style: none; padding: 0; } li { margin-bottom: 8px; font-size: 16px; } input { margin-right: 8px; }</style></head>
+          <body><h1>Shopping List</h1><ul>${listHtml}</ul></body>
+        </html>
+      `;
+      printWindow.document.write(html);
+      printWindow.document.close();
+      printWindow.print();
+    }
   };
 
   const copyToClipboard = () => {
@@ -207,27 +245,28 @@ export default function ShoppingListModal({
     }
   }
 
-
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[525px]">
+      <DialogContent className="sm:max-w-[625px]">
         <DialogHeader>
           <DialogTitle>Shopping List</DialogTitle>
           <DialogDescription>
-            Generate a shopping list for a specific date range.
+            Generate a shopping list for a specific date range or a planned holiday.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-2">
+        <div className="grid grid-cols-[auto_1fr] items-center gap-4">
+            <div className="flex items-center">
+                <Checkbox id="source-date" checked={generationSource === 'date'} onCheckedChange={() => setGenerationSource('date')} />
+                <label htmlFor="source-date" className='ml-2 text-sm font-medium'>By Date</label>
+            </div>
             <Popover>
               <PopoverTrigger asChild>
                 <Button
                   id="date"
                   variant={"outline"}
-                  className={cn(
-                    "w-full justify-start text-left font-normal",
-                    !dateRange && "text-muted-foreground"
-                  )}
+                  className={cn("w-full justify-start text-left font-normal", !dateRange && "text-muted-foreground", generationSource !== 'date' && 'opacity-50')}
+                  disabled={generationSource !== 'date'}
                 >
                   <CalendarIcon className="mr-2 h-4 w-4" />
                   {dateRange?.from ? (
@@ -255,6 +294,25 @@ export default function ShoppingListModal({
                 />
               </PopoverContent>
             </Popover>
+
+            <div className="flex items-center">
+                <Checkbox id="source-holiday" checked={generationSource === 'holiday'} onCheckedChange={() => setGenerationSource('holiday')} />
+                <label htmlFor="source-holiday" className='ml-2 text-sm font-medium'>By Holiday</label>
+            </div>
+            <Select 
+                onValueChange={setSelectedHolidayId} 
+                defaultValue={selectedHolidayId || ''}
+                disabled={generationSource !== 'holiday'}
+            >
+                <SelectTrigger className={cn(generationSource !== 'holiday' && 'opacity-50')}>
+                    <SelectValue placeholder="Select a holiday" />
+                </SelectTrigger>
+                <SelectContent>
+                    {holidays.map(h => (
+                        <SelectItem key={h.id} value={h.id}>{h.name}</SelectItem>
+                    ))}
+                </SelectContent>
+            </Select>
         </div>
 
 
@@ -268,15 +326,18 @@ export default function ShoppingListModal({
                     checked={checkedItems[ing.id] || false}
                     onCheckedChange={() => handleCheckedChange(ing.id)}
                   />
-                  <Input
-                    value={ing.name}
-                    onChange={(e) => handleIngredientChange(ing.id, 'name', e.target.value)}
-                    className={`flex-grow h-8 text-sm ${checkedItems[ing.id] ? 'line-through text-muted-foreground' : ''}`}
-                  />
+                  <div className='flex-grow'>
+                    <Input
+                        value={ing.name}
+                        onChange={(e) => handleIngredientChange(ing.id, 'name', e.target.value)}
+                        className={`w-full h-8 text-sm ${checkedItems[ing.id] ? 'line-through text-muted-foreground' : ''}`}
+                    />
+                    {ing.note && <p className='text-xs text-muted-foreground ml-1'>{ing.note}</p>}
+                  </div>
                   <Input
                     type="number"
                     min="0"
-                    value={ing.quantity}
+                    value={typeof ing.quantity === 'number' ? parseFloat(ing.quantity.toPrecision(2)) : ing.quantity}
                     onChange={(e) => handleIngredientChange(ing.id, 'quantity', e.target.value)}
                     className={`w-20 h-8 text-sm ${checkedItems[ing.id] ? 'line-through text-muted-foreground' : ''}`}
                   />
@@ -293,7 +354,7 @@ export default function ShoppingListModal({
             </ul>
           ) : (
             <p className="text-center text-sm text-muted-foreground py-8">
-              No ingredients in your meal plan for the selected dates.
+              No ingredients in your meal plan for the selected criteria.
             </p>
           )}
         </div>
@@ -312,14 +373,12 @@ export default function ShoppingListModal({
             <Share2 className="mr-2 h-4 w-4" />
             Share
           </Button>
-          <Button onClick={downloadShoppingList}>
-            <Download className="mr-2 h-4 w-4" />
-            Download .txt
+          <Button onClick={handlePrint}>
+            <Printer className="mr-2 h-4 w-4" />
+            Print
           </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
 }
-
-    
