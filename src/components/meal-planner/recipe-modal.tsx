@@ -469,7 +469,7 @@ export default function RecipeModal({
                                 placeholder={`Step ${index + 1}`}
                                 value={step}
                                 onChange={(e) => handleInstructionChange(index, e.target.value)}
-                                rows={2}
+                                rows={1}
                             />
                             <Button type="button" variant="ghost" size="icon" onClick={() => removeInstruction(index)}>
                                 <Trash2 className="h-4 w-4" />
