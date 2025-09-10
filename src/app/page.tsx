@@ -47,34 +47,35 @@ const days: Day[] = [
 const initialMealTypes: MealType[] = ['breakfast', 'lunch', 'dinner'];
 
 
-const getInitialWeeklyPlan = (name?: string): WeeklyPlan => {
-  const daysData = days.reduce((acc, day) => {
-    acc[day] = initialMealTypes.reduce((dayAcc, mealType) => {
-      dayAcc[mealType] = { meals: [], products: [] };
-      return dayAcc;
-    }, {} as DayMeals);
-    return acc;
-  }, {} as WeeklyPlan['days']);
+const getInitialWeeklyPlans = (): WeeklyPlan[] => {
+  return Array.from({ length: 4 }, (_, i) => {
+    const weekNum = i + 1;
+    const daysData = days.reduce((acc, day) => {
+      acc[day] = initialMealTypes.reduce((dayAcc, mealType) => {
+        dayAcc[mealType] = { meals: [], products: [] };
+        return dayAcc;
+      }, {} as DayMeals);
+      return acc;
+    }, {} as WeeklyPlan['days']);
 
-  return {
-    id: generateId(),
-    name: name || `Week 1`,
-    days: daysData,
-  }
+    return {
+      id: `week-${weekNum}`,
+      name: `Week ${weekNum}`,
+      days: daysData,
+    };
+  });
 };
 
 
 export default function Home() {
   // const [user, loading] = useAuthState(auth);
 
-  const [weeklyPlans, setWeeklyPlans] = useState<WeeklyPlan[]>([]);
-  const [activeWeekId, setActiveWeekId] = useState<string | null>(null);
+  const [weeklyPlans, setWeeklyPlans] = useState<WeeklyPlan[]>(getInitialWeeklyPlans);
+  const [activeWeekId, setActiveWeekId] = useState<string>('week-1');
   const [dishes, setDishes] = useState<Meal[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [dishCategories, setDishCategories] = useState<string[]>(initialDishCategories);
   const [productCategories, setProductCategories] = useState<string[]>([...initialProductCategories]);
-  
-  const initialWeeklyPlan = useMemo(() => getInitialWeeklyPlan(), []);
   
   const [mealModalState, setMealModalState] = useState<{
     isOpen: boolean;
@@ -96,7 +97,6 @@ export default function Home() {
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
-  const [renamingWeek, setRenamingWeek] = useState<WeeklyPlan | null>(null);
 
   // Mock user for UI development
   const user = null;
@@ -108,19 +108,19 @@ export default function Home() {
   //   const docSnap = await getDoc(docRef);
   //   if (docSnap.exists()) {
   //     const data = docSnap.data();
-  //     const loadedPlans = data.weeklyPlans || [structuredClone(initialWeeklyPlan)];
+  //     const loadedPlans = data.weeklyPlans || getInitialWeeklyPlans();
   //     setWeeklyPlans(loadedPlans);
-  //     setActiveWeekId(loadedPlans[0]?.id || null);
+  //     setActiveWeekId(loadedPlans[0]?.id || 'week-1');
   //     setDishes(data.dishes || []);
   //     setProducts(data.products || []);
   //     setDishCategories(data.dishCategories || initialDishCategories);
   //     setProductCategories(data.productCategories || [...initialProductCategories]);
   //   } else {
   //      // Initialize with default empty plan if no data in firestore
-  //     setWeeklyPlans([structuredClone(initialWeeklyPlan)]);
-  //     setActiveWeekId(initialWeeklyPlan.id);
+  //     setWeeklyPlans(getInitialWeeklyPlans());
+  //     setActiveWeekId('week-1');
   //   }
-  // }, [user, initialWeeklyPlan]);
+  // }, [user]);
 
 
   // const saveDataToFirestore = useCallback(async () => {
@@ -144,15 +144,14 @@ export default function Home() {
   //     loadDataFromFirestore();
   //   } else if (!user && !loading) {
   //     // Reset to default state if user logs out
-  //     const newInitialPlan = structuredClone(initialWeeklyPlan);
-  //     setWeeklyPlans([newInitialPlan]);
-  //     setActiveWeekId(newInitialPlan.id);
+  //     setWeeklyPlans(getInitialWeeklyPlans());
+  //     setActiveWeekId('week-1');
   //     setDishes([]);
   //     setProducts([]);
   //     setDishCategories(initialDishCategories);
   //     setProductCategories([...initialProductCategories]);
   //   }
-  // }, [user, loading, loadDataFromFirestore, initialWeeklyPlan]);
+  // }, [user, loading, loadDataFromFirestore]);
   
   // // This effect will save data to firestore whenever it changes.
   // useEffect(() => {
@@ -161,17 +160,6 @@ export default function Home() {
   //   }
   // }, [weeklyPlans, dishes, products, dishCategories, productCategories, user, saveDataToFirestore]);
 
-
-  useEffect(() => {
-    // Initialize with a default empty plan if none exists
-    if (weeklyPlans.length === 0) {
-      const newPlan = structuredClone(initialWeeklyPlan);
-      setWeeklyPlans([newPlan]);
-      setActiveWeekId(newPlan.id);
-    } else if (!activeWeekId && weeklyPlans.length > 0) {
-      setActiveWeekId(weeklyPlans[0].id);
-    }
-  }, [weeklyPlans, activeWeekId, initialWeeklyPlan]);
   
   const weeklyPlan = useMemo(() => {
     return weeklyPlans.find(p => p.id === activeWeekId);
@@ -224,56 +212,6 @@ export default function Home() {
   const setWeeklyPlan = (plan: WeeklyPlan) => {
     setWeeklyPlans(prevPlans => prevPlans.map(p => p.id === plan.id ? plan : p));
   };
-  
-  const handleAddWeek = (copyFromId?: string) => {
-    if (weeklyPlans.length >= 8) {
-      alert("Maximum of 8 weeks reached.");
-      return;
-    }
-  
-    const copyFromPlan = weeklyPlans.find(p => p.id === copyFromId);
-  
-    let newPlan: WeeklyPlan;
-    if (copyFromPlan) {
-      if (confirm(`Copy the plan from "${copyFromPlan.name}"?`)) {
-        newPlan = structuredClone(copyFromPlan);
-        newPlan.id = generateId();
-        newPlan.name = `${copyFromPlan.name} (Copy)`;
-      } else {
-        // If user cancels copy, create a new blank week instead
-        newPlan = getInitialWeeklyPlan(`Week ${weeklyPlans.length + 1}`);
-      }
-    } else {
-      newPlan = getInitialWeeklyPlan(`Week ${weeklyPlans.length + 1}`);
-    }
-  
-    setWeeklyPlans(prev => [...prev, newPlan]);
-    setActiveWeekId(newPlan.id);
-  };
-  
-
-  const handleDeleteWeek = (weekId: string) => {
-    if (weeklyPlans.length <= 1) {
-        alert("You must have at least one week.");
-        return;
-    }
-    if (confirm("Are you sure you want to delete this week's plan?")) {
-        setWeeklyPlans(prev => {
-            const newPlans = prev.filter(p => p.id !== weekId);
-            if (activeWeekId === weekId) {
-                setActiveWeekId(newPlans[0]?.id || null);
-            }
-            return newPlans;
-        });
-    }
-  };
-
-  const handleRenameWeek = (week: WeeklyPlan, newName: string) => {
-    const renamedPlan = { ...week, name: newName };
-    setWeeklyPlans(prev => prev.map(p => p.id === week.id ? renamedPlan : p));
-    setRenamingWeek(null);
-  };
-
 
   const handleOpenMealModal = (day: Day, mealType: MealType) => {
     if (!weeklyPlan) return;
@@ -460,42 +398,14 @@ export default function Home() {
       <div className="flex flex-col min-h-screen bg-background">
         <Header onOpenAiSuggest={() => setIsAiSheetOpen(true)} />
         <main className="flex-grow p-4 md:p-6 lg:p-8">
-          <Tabs value={activeWeekId || ''} onValueChange={setActiveWeekId} className="w-full">
+          <Tabs value={activeWeekId} onValueChange={setActiveWeekId} className="w-full">
             <div className="flex justify-center items-center relative mb-4">
-                <TabsList>
+                <TabsList className="grid w-full grid-cols-4 md:w-1/2 lg:w-1/3">
                   {weeklyPlans.map((plan) => (
-                    <div key={plan.id} className="relative group flex items-center">
-                        <TabsTrigger value={plan.id} className="rounded-r-none">
-                            {plan.name}
-                        </TabsTrigger>
-                         <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                                <Button variant="ghost" size="icon" className="h-full w-8 rounded-l-none border-l border-muted-foreground/20 hover:bg-muted-foreground/10 data-[state=open]:bg-muted-foreground/20">
-                                    <MoreVertical className='h-4 w-4'/>
-                                </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                                <DropdownMenuItem onClick={() => setRenamingWeek(plan)}>
-                                    <Edit className="mr-2"/>
-                                    Rename
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleAddWeek(plan.id)}>
-                                    <Copy className="mr-2"/>
-                                    Copy to New Week
-                                </DropdownMenuItem>
-                                <DropdownMenuItem onClick={() => handleDeleteWeek(plan.id)} className="text-destructive">
-                                    <Trash2 className="mr-2"/>
-                                    Delete Week
-                                </DropdownMenuItem>
-                            </DropdownMenuContent>
-                        </DropdownMenu>
-                    </div>
+                    <TabsTrigger key={plan.id} value={plan.id}>
+                        {plan.name}
+                    </TabsTrigger>
                   ))}
-                  {weeklyPlans.length < 8 && (
-                     <Button variant="ghost" size="sm" onClick={() => handleAddWeek()}>
-                        <PlusCircle className="h-4 w-4"/>
-                    </Button>
-                  )}
                 </TabsList>
                 <div className="absolute right-0">
                     <Button variant="outline" disabled>
@@ -640,38 +550,7 @@ export default function Home() {
             isOpen={aboutModalOpen}
             onClose={() => setAboutModalOpen(false)}
         />
-        {renamingWeek && (
-            <Dialog open={!!renamingWeek} onOpenChange={() => setRenamingWeek(null)}>
-                <DialogContent>
-                    <DialogHeader>
-                        <DialogTitle>Rename Week</DialogTitle>
-                    </DialogHeader>
-                    <form
-                        id="rename-week-form"
-                        onSubmit={(e) => {
-                            e.preventDefault();
-                            const formData = new FormData(e.currentTarget);
-                            const newName = formData.get('week-name') as string;
-                            if (newName.trim()) {
-                                handleRenameWeek(renamingWeek, newName.trim());
-                            }
-                        }}
-                    >
-                        <Label htmlFor="week-name">Week Name</Label>
-                        <Input id="week-name" name="week-name" defaultValue={renamingWeek.name} />
-                    </form>
-                    <DialogFooter>
-                        <Button variant="outline" onClick={() => setRenamingWeek(null)}>Cancel</Button>
-                        <Button type="submit" form="rename-week-form">Save</Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
-        )}
       </div>
     </DndProvider>
   );
 }
-
-    
-
-    
