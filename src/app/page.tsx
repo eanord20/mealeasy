@@ -17,13 +17,16 @@ import SettingsModal from '@/components/layout/settings-modal';
 import AboutModal from '@/components/layout/about-modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { ShoppingCart, BarChart2, Utensils, List, Share2, MoreVertical, User, Settings, Info, Apple, PlusCircle, Copy, Trash2 } from 'lucide-react';
+import { ShoppingCart, BarChart2, Utensils, List, Share2, MoreVertical, User, Settings, Info, Apple, PlusCircle, Copy, Trash2, Edit } from 'lucide-react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
 import { dishCategories as initialDishCategories, productCategories as initialProductCategories } from '@/lib/types';
 import CategoryManagerModal from '@/components/meal-planner/category-manager-modal';
 import { generateId } from '@/lib/utils';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 
 // To enable Firebase sync, uncomment the following lines and install react-firebase-hooks:
 // npm install react-firebase-hooks
@@ -55,7 +58,7 @@ const getInitialWeeklyPlan = (name?: string): WeeklyPlan => {
 
   return {
     id: generateId(),
-    name: name || `Week ${new Date().getTime()}`,
+    name: name || `Week 1`,
     days: daysData,
   }
 };
@@ -71,7 +74,7 @@ export default function Home() {
   const [dishCategories, setDishCategories] = useState<string[]>(initialDishCategories);
   const [productCategories, setProductCategories] = useState<string[]>([...initialProductCategories]);
   
-  const initialWeeklyPlan = useMemo(() => getInitialWeeklyPlan('Week 1'), []);
+  const initialWeeklyPlan = useMemo(() => getInitialWeeklyPlan(), []);
   
   const [mealModalState, setMealModalState] = useState<{
     isOpen: boolean;
@@ -93,6 +96,7 @@ export default function Home() {
   const [accountModalOpen, setAccountModalOpen] = useState(false);
   const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [aboutModalOpen, setAboutModalOpen] = useState(false);
+  const [renamingWeek, setRenamingWeek] = useState<WeeklyPlan | null>(null);
 
   // Mock user for UI development
   const user = null;
@@ -218,8 +222,7 @@ export default function Home() {
 
 
   const setWeeklyPlan = (plan: WeeklyPlan) => {
-    const newWeeklyPlans = weeklyPlans.map(p => p.id === plan.id ? plan : p);
-    setWeeklyPlans(newWeeklyPlans);
+    setWeeklyPlans(prevPlans => prevPlans.map(p => p.id === plan.id ? plan : p));
   };
   
   const handleAddWeek = useCallback((copyFromId?: string) => {
@@ -248,13 +251,21 @@ export default function Home() {
         return;
     }
     if (confirm("Are you sure you want to delete this week's plan?")) {
-        const newPlans = weeklyPlans.filter(p => p.id !== weekId);
-        setWeeklyPlans(newPlans);
-        if (activeWeekId === weekId) {
-            setActiveWeekId(newPlans[0]?.id || null);
-        }
+        setWeeklyPlans(prev => {
+            const newPlans = prev.filter(p => p.id !== weekId);
+            if (activeWeekId === weekId) {
+                setActiveWeekId(newPlans[0]?.id || null);
+            }
+            return newPlans;
+        });
     }
   }, [weeklyPlans, activeWeekId]);
+
+  const handleRenameWeek = (week: WeeklyPlan, newName: string) => {
+    const renamedPlan = { ...week, name: newName };
+    setWeeklyPlans(prev => prev.map(p => p.id === week.id ? renamedPlan : p));
+    setRenamingWeek(null);
+  };
 
 
   const handleOpenMealModal = (day: Day, mealType: MealType) => {
@@ -445,18 +456,22 @@ export default function Home() {
           <Tabs value={activeWeekId || ''} onValueChange={setActiveWeekId} className="w-full">
             <div className="flex justify-center items-center relative mb-4">
                 <TabsList>
-                  {weeklyPlans.map((plan, index) => (
+                  {weeklyPlans.map((plan) => (
                     <div key={plan.id} className="relative group flex items-center">
-                        <TabsTrigger value={plan.id} className="pr-8 rounded-r-none">
-                            Week {index + 1}
+                        <TabsTrigger value={plan.id} className="rounded-r-none pr-8">
+                            {plan.name}
                         </TabsTrigger>
-                        <DropdownMenu>
+                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="ghost" size="icon" className="h-full w-8 rounded-l-none border-l border-muted-foreground/20 hover:bg-muted-foreground/10 data-[state=open]:bg-muted-foreground/20">
                                     <MoreVertical className='h-4 w-4'/>
                                 </Button>
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => setRenamingWeek(plan)}>
+                                    <Edit className="mr-2"/>
+                                    Rename
+                                </DropdownMenuItem>
                                 <DropdownMenuItem onClick={() => handleAddWeek(plan.id)}>
                                     <Copy className="mr-2"/>
                                     Copy to New Week
@@ -470,7 +485,7 @@ export default function Home() {
                     </div>
                   ))}
                   {weeklyPlans.length < 8 && (
-                     <Button variant="ghost" size="sm" onClick={() => handleAddWeek(weeklyPlans[weeklyPlans.length - 1]?.id)}>
+                     <Button variant="ghost" size="sm" onClick={() => handleAddWeek()}>
                         <PlusCircle className="h-4 w-4"/>
                     </Button>
                   )}
@@ -618,7 +633,36 @@ export default function Home() {
             isOpen={aboutModalOpen}
             onClose={() => setAboutModalOpen(false)}
         />
+        {renamingWeek && (
+            <Dialog open={!!renamingWeek} onOpenChange={() => setRenamingWeek(null)}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>Rename Week</DialogTitle>
+                    </DialogHeader>
+                    <form
+                        id="rename-week-form"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            const formData = new FormData(e.currentTarget);
+                            const newName = formData.get('week-name') as string;
+                            if (newName.trim()) {
+                                handleRenameWeek(renamingWeek, newName.trim());
+                            }
+                        }}
+                    >
+                        <Label htmlFor="week-name">Week Name</Label>
+                        <Input id="week-name" name="week-name" defaultValue={renamingWeek.name} />
+                    </form>
+                    <DialogFooter>
+                        <Button variant="outline" onClick={() => setRenamingWeek(null)}>Cancel</Button>
+                        <Button type="submit" form="rename-week-form">Save</Button>
+                    </DialogFooter>
+                </DialogContent>
+            </Dialog>
+        )}
       </div>
     </DndProvider>
   );
 }
+
+    
