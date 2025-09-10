@@ -379,10 +379,11 @@ export default function RecipeModal({
                 id="recipe-servings"
                 type="number"
                 value={servings || ''}
-                onChange={e => setServings(e.target.value ? parseInt(e.target.value, 10) : undefined)}
+                onChange={e => setServings(e.target.value ? parseFloat(e.target.value) : undefined)}
                 className="col-span-3"
                 placeholder="e.g., 4"
-                min="1"
+                min="0.1"
+                step="0.1"
               />
             </div>
 
