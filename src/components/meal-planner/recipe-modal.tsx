@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import type { Meal, Ingredient, Product } from '@/lib/types';
-import { Trash2, PlusCircle, Upload } from 'lucide-react';
+import { Trash2, PlusCircle, Upload, Share2, Printer } from 'lucide-react';
 import { useEffect, useMemo, useState, useRef } from 'react';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/ui/popover';
@@ -22,6 +22,7 @@ import { cn, generateId } from '@/lib/utils';
 import { Check, ChevronsUpDown } from 'lucide-react';
 import { measurementUnits } from '@/lib/types';
 import Image from 'next/image';
+import { useToast } from '@/hooks/use-toast';
 
 
 const conversionFactors: Record<string, Record<string, number>> = {
@@ -61,6 +62,7 @@ export default function RecipeModal({
   const [openProducts, setOpenProducts] = useState<Record<number, boolean>>({});
   const [productSearch, setProductSearch] = useState<Record<number, string>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
 
   useEffect(() => {
     if (isOpen) {
@@ -192,6 +194,107 @@ export default function RecipeModal({
        }, meal?.id);
     }
   };
+
+  const getRecipeAsText = () => {
+    let text = `${name}\n\n`;
+    if (description) {
+      text += `${description}\n\n`;
+    }
+    if (ingredients.length > 0) {
+      text += 'Ingredients:\n';
+      ingredients.forEach(ing => {
+        if(ing.name && ing.quantity && ing.unit) {
+          text += `- ${ing.name} (${ing.quantity} ${ing.unit})\n`;
+        }
+      });
+      text += '\n';
+    }
+    if (instructions.length > 0) {
+      text += 'Instructions:\n';
+      instructions.forEach((step, i) => {
+        if(step) {
+          text += `${i + 1}. ${step}\n`;
+        }
+      });
+      text += '\n';
+    }
+    if (link) {
+      text += `Link: ${link}\n`;
+    }
+    return text;
+  }
+
+  const handleShare = async () => {
+    const recipeText = getRecipeAsText();
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: name,
+          text: recipeText,
+        });
+      } catch (error) {
+        console.error('Error sharing:', error);
+        toast({
+            variant: 'destructive',
+            title: 'Share failed',
+            description: 'Could not share the recipe.'
+        });
+      }
+    } else {
+        // Fallback for browsers that do not support the Web Share API
+        navigator.clipboard.writeText(recipeText);
+        toast({
+            title: 'Copied to clipboard',
+            description: 'Recipe copied to clipboard as sharing is not supported on this browser.'
+        });
+    }
+  };
+
+  const handlePrint = () => {
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+        const recipeHtml = `
+            <html>
+                <head>
+                    <title>Print Recipe: ${name}</title>
+                    <style>
+                        body { font-family: sans-serif; line-height: 1.5; }
+                        h1 { font-size: 24px; }
+                        h2 { font-size: 20px; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-top: 20px;}
+                        p, li { font-size: 16px; }
+                        ul, ol { padding-left: 20px; }
+                        img { max-width: 100%; height: auto; border-radius: 8px; margin-bottom: 1rem; }
+                    </style>
+                </head>
+                <body>
+                    <h1>${name}</h1>
+                    ${photoUrl ? `<img src="${photoUrl}" alt="${name}" />` : ''}
+                    ${description ? `<p>${description.replace(/\n/g, '<br>')}</p>` : ''}
+                    
+                    ${ingredients.length > 0 ? `
+                        <h2>Ingredients</h2>
+                        <ul>
+                            ${ingredients.filter(ing => ing.name && ing.quantity).map(ing => `<li>${ing.name} (${ing.quantity} ${ing.unit})</li>`).join('')}
+                        </ul>
+                    ` : ''}
+
+                    ${instructions.length > 0 && instructions.some(step => step.trim() !== '') ? `
+                        <h2>Instructions</h2>
+                        <ol>
+                            ${instructions.filter(step => step.trim() !== '').map(step => `<li>${step}</li>`).join('')}
+                        </ol>
+                    ` : ''}
+
+                    ${link ? `<p><strong>Link:</strong> <a href="${link}" target="_blank">${link}</a></p>` : ''}
+                </body>
+            </html>
+        `;
+        printWindow.document.write(recipeHtml);
+        printWindow.document.close();
+        printWindow.print();
+    }
+  }
+
 
   const uniqueDishCategories = useMemo(() => Array.from(new Set([...dishCategories, 'Uncategorized'])).sort(), [dishCategories]);
 
@@ -385,11 +488,21 @@ export default function RecipeModal({
             </div>
 
           </div>
-          <DialogFooter className="pt-4">
-            <Button type="button" variant="outline" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button type="submit">Save Recipe</Button>
+          <DialogFooter className="pt-4 justify-between">
+            <div className="flex gap-2">
+                <Button type="button" variant="outline" onClick={handleShare}>
+                    <Share2 className="mr-2 h-4 w-4" /> Share
+                </Button>
+                <Button type="button" variant="outline" onClick={handlePrint}>
+                    <Printer className="mr-2 h-4 w-4" /> Print
+                </Button>
+            </div>
+            <div className="flex gap-2">
+                <Button type="button" variant="outline" onClick={onClose}>
+                Cancel
+                </Button>
+                <Button type="submit">Save Recipe</Button>
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>
