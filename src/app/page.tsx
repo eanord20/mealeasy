@@ -446,26 +446,28 @@ export default function Home() {
             <div className="flex justify-center items-center relative mb-4">
                 <TabsList>
                   {weeklyPlans.map((plan, index) => (
-                    <TabsTrigger key={plan.id} value={plan.id} className="relative group pr-8">
-                       Week {index + 1}
-                       <DropdownMenu>
-                         <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="absolute right-0 h-full w-8 rounded-l-none opacity-50 group-hover:opacity-100">
-                                <MoreVertical className='h-4 w-4'/>
-                            </Button>
-                         </DropdownMenuTrigger>
-                         <DropdownMenuContent align="end">
-                            <DropdownMenuItem onClick={() => handleAddWeek(plan.id)}>
-                                <Copy className="mr-2"/>
-                                Copy to New Week
-                            </DropdownMenuItem>
-                            <DropdownMenuItem onClick={() => handleDeleteWeek(plan.id)} className="text-destructive">
-                                <Trash2 className="mr-2"/>
-                                Delete Week
-                            </DropdownMenuItem>
-                         </DropdownMenuContent>
-                       </DropdownMenu>
-                    </TabsTrigger>
+                    <div key={plan.id} className="relative group flex items-center">
+                        <TabsTrigger value={plan.id} className="pr-8 rounded-r-none">
+                            Week {index + 1}
+                        </TabsTrigger>
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-full w-8 rounded-l-none border-l border-muted-foreground/20 hover:bg-muted-foreground/10 data-[state=open]:bg-muted-foreground/20">
+                                    <MoreVertical className='h-4 w-4'/>
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                                <DropdownMenuItem onClick={() => handleAddWeek(plan.id)}>
+                                    <Copy className="mr-2"/>
+                                    Copy to New Week
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => handleDeleteWeek(plan.id)} className="text-destructive">
+                                    <Trash2 className="mr-2"/>
+                                    Delete Week
+                                </DropdownMenuItem>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    </div>
                   ))}
                   {weeklyPlans.length < 8 && (
                      <Button variant="ghost" size="sm" onClick={() => handleAddWeek(weeklyPlans[weeklyPlans.length - 1]?.id)}>
