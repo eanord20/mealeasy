@@ -369,7 +369,7 @@ export default function HolidayFormModal({
                                         <Command>
                                             <CommandInput 
                                                 placeholder="Search or add dish..." 
-                                                value={dishSearch[index]}
+                                                value={dishSearch[index] || ''}
                                                 onValueChange={(value) => setDishSearch(prev => ({...prev, [index]: value}))}
                                             />
                                             <CommandList>
@@ -460,7 +460,7 @@ export default function HolidayFormModal({
                                                     variant='ghost'
                                                     onClick={() => handleAddNewProductToMenu(index, productSearch[index] || '')}
                                                 >
-                                                    Add "{productSearch[index]}"
+                                                    Add "{productSearch[index] || ''}"
                                                 </Button>
                                             </CommandEmpty>
                                             <CommandGroup>
