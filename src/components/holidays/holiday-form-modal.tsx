@@ -6,7 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Holiday, Meal, Product, HolidayMeal, measurementUnits } from '@/lib/types';
 import { useEffect, useState, useMemo } from 'react';
 import { generateId } from '@/lib/utils';
-import { CalendarIcon, PlusCircle, Trash2, ChevronsUpDown, Check } from 'lucide-react';
+import { CalendarIcon, PlusCircle, Trash2, ChevronsUpDown, Check, Share2, Printer } from 'lucide-react';
 import { Label } from '../ui/label';
 import { Input } from '../ui/input';
 import { Textarea } from '../ui/textarea';
@@ -16,6 +16,7 @@ import { format } from 'date-fns';
 import { cn } from '@/lib/utils';
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command';
 import { ScrollArea } from '../ui/scroll-area';
+import { useToast } from '@/hooks/use-toast';
 
 interface HolidayFormModalProps {
   isOpen: boolean;
@@ -51,6 +52,8 @@ export default function HolidayFormModal({
 
   const [openProducts, setOpenProducts] = useState<Record<number, boolean>>({});
   const [productSearch, setProductSearch] = useState<Record<number, string>>({});
+
+  const { toast } = useToast();
 
 
   useEffect(() => {
@@ -196,6 +199,108 @@ export default function HolidayFormModal({
     }
     newProducts[index] = productToUpdate;
     setMenu(prev => ({...prev, products: newProducts}));
+  }
+
+  const getHolidayAsText = () => {
+    let text = `${name}\n`;
+    if(date) text += `${format(date, 'PPP')}\n`;
+    text += `Guests: ${guests}\n\n`;
+
+    if (description) {
+      text += `Description:\n${description}\n\n`;
+    }
+    
+    if (menu.meals.length > 0) {
+      text += 'Dishes:\n';
+      menu.meals.forEach(meal => {
+        if (meal.name) {
+          text += `- ${meal.name} (Servings: ${meal.servings})\n`;
+        }
+      });
+      text += '\n';
+    }
+
+    if (menu.products.length > 0) {
+        text += 'Other Products:\n';
+        menu.products.forEach(prod => {
+            if(prod.name && prod.quantity && prod.unit){
+                text += `- ${prod.name} (${prod.quantity} ${prod.unit})\n`;
+            }
+        });
+        text += '\n';
+    }
+
+    return text;
+  }
+
+  const handleShare = async () => {
+    const holidayText = getHolidayAsText();
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: name,
+          text: holidayText,
+        });
+      } catch (error) {
+        console.error('Error sharing:', error);
+        toast({
+            variant: 'destructive',
+            title: 'Share failed',
+            description: 'Could not share the holiday plan.'
+        });
+      }
+    } else {
+        // Fallback for browsers that do not support the Web Share API
+        navigator.clipboard.writeText(holidayText);
+        toast({
+            title: 'Copied to clipboard',
+            description: 'Holiday plan copied to clipboard as sharing is not supported on this browser.'
+        });
+    }
+  };
+
+  const handlePrint = () => {
+    const printWindow = window.open('', '_blank');
+    if (printWindow) {
+        const menuHtml = `
+            ${menu.meals.length > 0 ? `
+                <h2>Dishes</h2>
+                <ul>
+                    ${menu.meals.filter(m => m.name).map(m => `<li>${m.name} (Servings: ${m.servings})</li>`).join('')}
+                </ul>
+            ` : ''}
+            ${menu.products.length > 0 ? `
+                <h2>Other Products</h2>
+                <ul>
+                    ${menu.products.filter(p => p.name && p.quantity).map(p => `<li>${p.name} (${p.quantity} ${p.unit})</li>`).join('')}
+                </ul>
+            ` : ''}
+        `
+        const holidayHtml = `
+            <html>
+                <head>
+                    <title>Print Holiday: ${name}</title>
+                    <style>
+                        body { font-family: sans-serif; line-height: 1.5; }
+                        h1 { font-size: 24px; }
+                        h2 { font-size: 20px; border-bottom: 1px solid #ccc; padding-bottom: 5px; margin-top: 20px;}
+                        p, li { font-size: 16px; }
+                        ul, ol { padding-left: 20px; }
+                    </style>
+                </head>
+                <body>
+                    <h1>${name}</h1>
+                    ${date ? `<p><strong>Date:</strong> ${format(date, 'PPP')}</p>` : ''}
+                    <p><strong>Guests:</strong> ${guests}</p>
+                    ${description ? `<p><strong>Description:</strong><br/>${description.replace(/\n/g, '<br>')}</p>` : ''}
+                    ${menu.meals.length > 0 || menu.products.length > 0 ? menuHtml : ''}
+                </body>
+            </html>
+        `;
+        printWindow.document.write(holidayHtml);
+        printWindow.document.close();
+        printWindow.print();
+    }
   }
 
 
@@ -411,9 +516,19 @@ export default function HolidayFormModal({
               </div>
             </div>
             </ScrollArea>
-            <DialogFooter>
-              <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-              <Button type="submit">Save Holiday</Button>
+            <DialogFooter className="pt-4 justify-between">
+                <div className="flex gap-2">
+                    <Button type="button" variant="outline" onClick={handleShare}>
+                        <Share2 className="mr-2 h-4 w-4" /> Share
+                    </Button>
+                    <Button type="button" variant="outline" onClick={handlePrint}>
+                        <Printer className="mr-2 h-4 w-4" /> Print
+                    </Button>
+                </div>
+                <div className="flex gap-2">
+                    <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
+                    <Button type="submit">Save Holiday</Button>
+                </div>
             </DialogFooter>
           </form>
         </DialogContent>
