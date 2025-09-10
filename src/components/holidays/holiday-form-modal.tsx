@@ -157,25 +157,22 @@ export default function HolidayFormModal({
     setMenu(prev => ({...prev, products: newProducts}));
   }
 
-  const handleProductSelect = (index: number, productName: string) => {
-    const product = products.find(p => p.name.toLowerCase() === productName.toLowerCase());
-    if (product) {
-        const newProducts = [...menu.products];
-        newProducts[index] = {
-            ...product,
-            quantity: newProducts[index]?.quantity || 1,
-        }
-        setMenu(prev => ({...prev, products: newProducts}));
-        setOpenProducts(prev => ({...prev, [index]: false}));
-        setProductSearch(prev => ({...prev, [index]: product.name}));
+  const handleProductSelect = (index: number, product: Product) => {
+    const newProducts = [...menu.products];
+    newProducts[index] = {
+        ...product,
+        quantity: newProducts[index]?.quantity || 1,
     }
+    setMenu(prev => ({...prev, products: newProducts}));
+    setOpenProducts(prev => ({...prev, [index]: false}));
+    setProductSearch(prev => ({...prev, [index]: product.name}));
   }
 
   const handleAddNewProductToMenu = (index: number, productName: string) => {
     if (!productName.trim()) return;
     const existingProduct = products.find(p => p.name.toLowerCase() === productName.trim().toLowerCase());
     if (existingProduct) {
-        handleProductSelect(index, existingProduct.name);
+        handleProductSelect(index, existingProduct);
         return;
     }
     const newProduct: Product = {
@@ -185,7 +182,7 @@ export default function HolidayFormModal({
         unit: 'pcs'
     };
     const addedProduct = onNewProduct(newProduct);
-    handleProductSelect(index, addedProduct.name);
+    handleProductSelect(index, addedProduct);
   }
 
   const handleProductAttributeChange = (index: number, field: 'quantity' | 'unit', value: string | number) => {
@@ -460,7 +457,7 @@ export default function HolidayFormModal({
                                                     variant='ghost'
                                                     onClick={() => handleAddNewProductToMenu(index, productSearch[index] || '')}
                                                 >
-                                                    Add "{productSearch[index] || ''}"
+                                                    Add "{productSearch[index] || 'new product'}"
                                                 </Button>
                                             </CommandEmpty>
                                             <CommandGroup>
@@ -469,7 +466,10 @@ export default function HolidayFormModal({
                                                     key={p.id}
                                                     value={p.name}
                                                     onSelect={(currentValue) => {
-                                                        handleProductSelect(index, currentValue);
+                                                        const selectedProduct = products.find(p => p.name.toLowerCase() === currentValue.toLowerCase())
+                                                        if (selectedProduct) {
+                                                            handleProductSelect(index, selectedProduct);
+                                                        }
                                                     }}
                                                 >
                                                 <Check
@@ -536,3 +536,5 @@ export default function HolidayFormModal({
     </>
   );
 }
+
+    
