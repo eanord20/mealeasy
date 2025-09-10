@@ -222,7 +222,7 @@ export default function Home() {
     setWeeklyPlans(newWeeklyPlans);
   };
   
-  const handleAddWeek = (copyFromId?: string) => {
+  const handleAddWeek = useCallback((copyFromId?: string) => {
     if (weeklyPlans.length >= 8) {
         alert("Maximum of 8 weeks reached.");
         return;
@@ -240,9 +240,9 @@ export default function Home() {
 
     setWeeklyPlans(prev => [...prev, newPlan]);
     setActiveWeekId(newPlan.id);
-  }
+  }, [weeklyPlans]);
 
-  const handleDeleteWeek = (weekId: string) => {
+  const handleDeleteWeek = useCallback((weekId: string) => {
     if (weeklyPlans.length <= 1) {
         alert("You must have at least one week.");
         return;
@@ -254,7 +254,7 @@ export default function Home() {
             setActiveWeekId(newPlans[0]?.id || null);
         }
     }
-  }
+  }, [weeklyPlans, activeWeekId]);
 
 
   const handleOpenMealModal = (day: Day, mealType: MealType) => {
