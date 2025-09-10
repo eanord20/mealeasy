@@ -103,7 +103,7 @@ export default function ProductListModal({ isOpen, onClose, products, onSave, on
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="max-w-2xl">
         <DialogHeader className='flex-row justify-between items-center'>
           <DialogTitle>Product List</DialogTitle>
           <Button onClick={() => {onClose(); onOpenCategoryManager();}} variant="outline" size="sm">
