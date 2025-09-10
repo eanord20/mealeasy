@@ -269,7 +269,7 @@ export default function Home() {
         const newHoliday = structuredClone(h);
         const mealIndex = newHoliday.menu.meals.findIndex(m => m.id === mealId);
         if (mealIndex > -1) {
-            newHoliday.menu.meals[mealIndex] = newRecipe;
+            newHoliday.menu.meals[mealIndex] = { ...newRecipe, servings: newHoliday.menu.meals[mealIndex].servings };
         }
         return newHoliday;
     }))

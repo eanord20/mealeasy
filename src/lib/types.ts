@@ -37,6 +37,10 @@ export interface Meal {
   link?: string;
 }
 
+export interface HolidayMeal extends Meal {
+    servings: number;
+}
+
 export interface MealSlot {
     meals: Meal[];
     products: (Product & { quantity: number | string })[];
@@ -47,7 +51,11 @@ export interface Holiday {
   name: string;
   date: Date;
   description: string;
-  menu: MealSlot;
+  guests: number;
+  menu: {
+    meals: HolidayMeal[];
+    products: (Product & { quantity: number | string })[];
+  }
 }
 
 export interface DayMeals {
