@@ -2,7 +2,7 @@
 'use client';
 
 import type { DragItem, Meal, MealType, WeeklyPlan, Product, DayMeals, MealSlot, Day } from '@/lib/types';
-import { useEffect, useMemo, useState, useCallback } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Header } from '@/components/layout/header';
 import AiMealSuggest from '@/components/meal-planner/ai-meal-suggest';
 import MealModal from '@/components/meal-planner/meal-modal';
@@ -465,7 +465,7 @@ export default function Home() {
                 <TabsList>
                   {weeklyPlans.map((plan) => (
                     <div key={plan.id} className="relative group flex items-center">
-                        <TabsTrigger value={plan.id} className="rounded-r-none pr-8">
+                        <TabsTrigger value={plan.id} className="rounded-r-none">
                             {plan.name}
                         </TabsTrigger>
                          <DropdownMenu>
@@ -671,5 +671,7 @@ export default function Home() {
     </DndProvider>
   );
 }
+
+    
 
     
