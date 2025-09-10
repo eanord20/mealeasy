@@ -35,15 +35,14 @@ function NewProductForm({ onSave, onCancel, productCategories }: NewProductFormP
     const [category, setCategory] = useState(productCategories[0] || 'Other');
     const [unit, setUnit] = useState('pcs');
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
+    const handleSaveClick = () => {
         if (name.trim()) {
             onSave({ name: name.trim(), category, unit });
         }
     };
 
     return (
-        <form onSubmit={handleSubmit} className="space-y-4 p-4 border rounded-md bg-muted/50 mt-2">
+        <div className="space-y-4 p-4 border rounded-md bg-muted/50 mt-2">
              <h4 className="font-medium">Create New Product</h4>
             <div className='grid grid-cols-2 gap-4'>
                 <div>
@@ -55,7 +54,7 @@ function NewProductForm({ onSave, onCancel, productCategories }: NewProductFormP
                     <Select value={unit} onValueChange={setUnit}>
                         <SelectTrigger><SelectValue/></SelectTrigger>
                         <SelectContent>
-                            {(measurementUnits as unknown as string[]).map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
+                            {measurementUnits.map(u => <SelectItem key={u} value={u}>{u}</SelectItem>)}
                         </SelectContent>
                     </Select>
                 </div>
@@ -71,9 +70,9 @@ function NewProductForm({ onSave, onCancel, productCategories }: NewProductFormP
             </div>
             <div className="flex justify-end gap-2">
                 <Button type="button" variant="ghost" onClick={onCancel}>Cancel</Button>
-                <Button type="submit">Save Product</Button>
+                <Button type="button" onClick={handleSaveClick}>Save Product</Button>
             </div>
-        </form>
+        </div>
     )
 }
 
